@@ -36,7 +36,8 @@ const ServicePage = resource("ServicePage"),
   Audit = resource("Audit"),
   Settings = resource("Settings"),
   Help = resource("Help"),
-  Payroll = resource("Payroll");
+  Payroll = resource("Payroll"),
+  AiOrchestration = resource("AiOrchestration");
 function Protected({ workspace }: { workspace: Workspace }) {
   const { user, loading } = useSession();
   const location = useLocation();
@@ -187,6 +188,7 @@ export function App() {
                       <Route path="policies" element={<Policies />} />
                       <Route path="analytics" element={<Analytics />} />
                       <Route path="audit-logs" element={<Audit />} />
+                      <Route path="ai-orchestration" element={<AiOrchestration />} />
                     </>
                   )}
                   {w === "it_admin" && (
@@ -213,7 +215,7 @@ export function App() {
                       )
                     }
                   />
-                  {w !== "manager" && w !== "it_admin" && (
+                  {w !== "it_admin" && (
                     <Route
                       path="documents"
                       element={<ServicePage service="documents" />}

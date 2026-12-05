@@ -374,6 +374,40 @@ export const api = {
         method: "POST",
         body: input,
       }),
+    download: async (id: string, fileName?: string) => {
+      let token = accessToken;
+      if (!token) {
+        await tryRefresh();
+        token = accessToken;
+      }
+      let res = await fetch(`${BASE}/documents/${id}/content`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
+      });
+      if (res.status === 401) {
+        const refreshed = await tryRefresh();
+        if (refreshed) {
+          token = accessToken;
+          res = await fetch(`${BASE}/documents/${id}/content`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            credentials: "include",
+          });
+        }
+      }
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => null);
+        throw new ApiError(res.status, errPayload as ErrorResponse);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName || "document.pdf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    },
   },
 
   equipment: {
@@ -426,6 +460,47 @@ export const api = {
     get: (taskId: string) => request<any>(`/tasks/${taskId}/manager`),
     upsert: (taskId: string, input: UpsertManagerTaskRequest) =>
       request<any>(`/tasks/${taskId}/manager`, { method: "PUT", body: input }),
+  },
+
+  mcp: {
+    status: () =>
+      request<{
+        status: string;
+        server: string;
+        version: string;
+        protocolVersion: string;
+        toolsCount: number;
+        tools: string[];
+      }>("/mcp/status"),
+    tools: () =>
+      request<{
+        jsonrpc: string;
+        id: string;
+        result: {
+          protocolVersion: string;
+          serverInfo: { name: string; version: string };
+          tools: any[];
+        };
+      }>("/mcp/tools"),
+    callTool: (name: string, args: Record<string, any> = {}) =>
+      request<{
+        jsonrpc: string;
+        id: string | number;
+        result?: {
+          content: { type: string; text: string }[];
+          data?: any;
+          isError?: boolean;
+        };
+        error?: { code: number; message: string };
+      }>("/mcp", {
+        method: "POST",
+        body: {
+          jsonrpc: "2.0",
+          id: String(Date.now()),
+          method: "tools/call",
+          params: { name, arguments: args },
+        },
+      }),
   },
 
   reference: {

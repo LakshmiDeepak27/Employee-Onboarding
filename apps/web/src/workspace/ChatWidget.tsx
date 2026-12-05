@@ -49,6 +49,8 @@ export function FormattedMessage({ text }: { text: string }) {
   const lines = text.split("\n");
   const blocks: React.ReactNode[] = [];
   let currentListItems: React.ReactNode[] = [];
+  let inCodeBlock = false;
+  let codeBlockLines: string[] = [];
 
   function flushList() {
     if (currentListItems.length > 0) {
@@ -61,8 +63,18 @@ export function FormattedMessage({ text }: { text: string }) {
     }
   }
 
+  function flushCodeBlock() {
+    if (codeBlockLines.length > 0) {
+      blocks.push(
+        <pre key={`pre-${blocks.length}`} className="clyora-chat-code-block">
+          <code>{codeBlockLines.join("\n")}</code>
+        </pre>
+      );
+      codeBlockLines = [];
+    }
+  }
+
   function renderInline(content: string): React.ReactNode[] {
-    // Remove any leftover leading bullet asterisks or symbols
     const str = content
       .replace(/^[\t ]*[*+-]\s+/, "")
       .replace(/^\s*•\s+/, "")
@@ -110,32 +122,51 @@ export function FormattedMessage({ text }: { text: string }) {
   }
 
   for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i].trim();
-    if (!rawLine) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+
+    if (trimmed.startsWith("```")) {
+      if (!inCodeBlock) {
+        flushList();
+        inCodeBlock = true;
+        codeBlockLines = [];
+      } else {
+        inCodeBlock = false;
+        flushCodeBlock();
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      codeBlockLines.push(rawLine);
+      continue;
+    }
+
+    if (!trimmed) {
       flushList();
       continue;
     }
 
-    // Check if bullet line (*, -, +, •)
-    const isBullet = /^([*+-]|•)\s+/.test(rawLine);
+    const isBullet = /^([*+-]|•)\s+/.test(trimmed);
     if (isBullet) {
       currentListItems.push(
         <li key={`li-${i}`} className="clyora-chat-list-item">
           <span className="clyora-list-bullet">•</span>
-          <span className="clyora-list-text">{renderInline(rawLine)}</span>
+          <span className="clyora-list-text">{renderInline(trimmed)}</span>
         </li>
       );
     } else {
       flushList();
       blocks.push(
         <p key={`p-${i}`} className="clyora-chat-paragraph">
-          {renderInline(rawLine)}
+          {renderInline(trimmed)}
         </p>
       );
     }
   }
 
   flushList();
+  if (inCodeBlock) flushCodeBlock();
 
   return <div className="clyora-formatted-msg">{blocks}</div>;
 }
@@ -430,7 +461,7 @@ export function ChatWidget() {
                             navigate(m.response!.actionProposal!.route);
                           }}
                         >
-                          <span>👉 {m.response.actionProposal.actionLabel}</span>
+                          <span>{m.response.actionProposal.actionLabel}</span>
                         </button>
                       </div>
                     )}

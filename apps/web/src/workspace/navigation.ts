@@ -17,6 +17,7 @@ import {
   CircleHelp,
   UserRound,
   Laptop,
+  Network,
 } from "lucide-react";
 export type Workspace = "hr" | "it_admin" | "manager" | "employee";
 export interface NavigationItem {
@@ -147,6 +148,13 @@ export const navigation: Record<Workspace, NavigationItem[]> = {
       "audit.read",
     ),
     item(
+      "ai-orchestration",
+      "AI Agents & MCP",
+      "Dayforce HCM 6-Agent DAG & Model Context Protocol console.",
+      Network,
+      "Governance",
+    ),
+    item(
       "settings",
       "Account settings",
       "Manage your account and sign-in security.",
@@ -190,7 +198,7 @@ export const navigation: Record<Workspace, NavigationItem[]> = {
       "View the onboarding plans connected to equipment work.",
       Workflow,
       "Workspace",
-      "task.read",
+      "plan.read",
     ),
     item(
       "settings",
@@ -237,6 +245,14 @@ export const navigation: Record<Workspace, NavigationItem[]> = {
       ListChecks,
       "Workspace",
       "managertask.read",
+    ),
+    item(
+      "documents",
+      "Document reviews",
+      "Review & verify statutory documents pre-screened by AI.",
+      Files,
+      "Workspace",
+      "document.read",
     ),
     item(
       "settings",

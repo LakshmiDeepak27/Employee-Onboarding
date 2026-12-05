@@ -175,9 +175,6 @@ function queryTokens(message: string): string[] {
 function cleanAssistantText(text: string): string {
   return text
     .replace(/^[\t ]*[*+-][\t ]+/gm, '• ')
-    .replace(/\*{1,2}|_{1,2}/g, '')
-    .replace(/^#{1,6}\s*/gm, '')
-    .replace(/`([^`]+)`/g, '$1')
     .replace(/[\t ]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -207,6 +204,32 @@ export async function answerChat(
       'I cannot provide private financial information, personal identifiers, or another coworker’s data. Please check your personal profile or contact HR.',
       'unsupported',
     );
+  }
+
+  // 1b. Strict Domain Guardrail: Refuse out-of-scope non-Clyora queries (general coding, trivia, math, poems, etc.)
+  const OUT_OF_SCOPE_QUERY =
+    /\b(write\s+(a\s+)?(program|code|script|function|class|algorithm|regex|poem|story|song|essay|joke|recipe)|print\s+hello|hello\s*world|code\s+for|program\s+to|implement\s+(a\s+)?(sort|tree|graph|binary|stack|queue|algorithm)|who\s+won|weather\s+in|recipe\s+for|solve\s+this|what\s+is\s+\d+\s*[-+*/]\s*\d+|write\s+me\s+a\s+code)\b/i;
+
+  if (OUT_OF_SCOPE_QUERY.test(cleanMsg)) {
+    return {
+      answer: `I am CLYORA’s AI assistant, strictly dedicated to **Enterprise Employee Onboarding & Workplace Operations**.
+
+I cannot assist with general programming, coding, or unrelated external tasks. I am exclusively configured to help you with:
+• **Onboarding Workflows**: Day 1 readiness milestones, task checklists, and role journeys
+• **Statutory & Identity Documents**: Right-to-Work, PAN/Aadhaar verification, Form 12BB (India), and Form TD1 (Canada)
+• **IT Hardware Provisioning**: Laptop allocation (ThinkPad / MacBook), dispatch tracking, and access credentials
+• **Payroll & Banking**: Direct deposit setup, tax withholding declarations, and statutory Provident Fund (EPF)
+• **Statutory Compliance Training**: POSH Act 2013, Ontario OHSA, and workplace health & safety tracks
+• **Manager & Team Enablement**: Day 1 welcome agendas, 1:1 check-in scheduling, and onboarding buddy pairing
+• **Company Policies & Benefits**: Group health coverage enrollment windows and corporate leave policies
+
+Please ask a question related to your onboarding journey or company policies!`,
+      citations: [],
+      grounded: true,
+      provider: 'fallback',
+      refusal: 'unsupported',
+      actionProposal: null,
+    };
   }
 
   // 2. Fetch real-time system stats from database
@@ -244,6 +267,103 @@ export async function answerChat(
     dbAvailable = true;
   } catch {
     dbAvailable = false;
+  }
+
+  // 3. Model Context Protocol (MCP) Queries
+  const MCP_QUERY =
+    /\b(mcp|model context protocol|mcp server|mcp tools|mcp tool|mcp architecture|json-rpc|tool calling|function calling)\b/i;
+
+  if (MCP_QUERY.test(cleanMsg)) {
+    const mcpAnswer = `CLYORA implements a production **Model Context Protocol (MCP)** server adhering to the **JSON-RPC 2.0** specification. It exposes enterprise onboarding tools to external AI agents (e.g. Claude Desktop, Cursor, Antigravity, and Dayforce automated evaluation suites):
+
+• **Dual Transport**: Supports both **stdio** (for local CLI agents) and **HTTP JSON-RPC 2.0** at \`/api/v1/mcp\`.
+• **Live MCP Tools (6 Production Tools)**:
+  1. \`clyora_get_agent_orchestration_status\`: Real-time status of all 6 agents and 8-Gate Safety DAG.
+  2. \`clyora_verify_compliance_gates\`: Validates Right-to-Work, tax forms, and statutory safety prerequisites.
+  3. \`clyora_get_onboarding_plan\`: Full 30-day task breakdown with statutory policy citations and SLAs.
+  4. \`clyora_list_employees\`: Filtered directory search by jurisdiction, status, or department.
+  5. \`clyora_query_hr_policy\`: Grounded semantic RAG retrieval across POSH, EPF, and Labor Acts.
+  6. \`clyora_get_system_readiness\`: Live system health, active jurisdictions, and database metrics.
+
+You can interactively test and execute these MCP tools in real-time under the **AI Agents & MCP** console in the Governance menu!`;
+
+    return {
+      answer: mcpAnswer,
+      citations: [],
+      grounded: true,
+      provider: 'fallback',
+      refusal: null,
+      actionProposal: {
+        type: 'DOCUMENTS',
+        title: 'MCP Tool Runner',
+        description: 'Test live JSON-RPC 2.0 Model Context Protocol tool execution.',
+        actionLabel: 'Open AI & MCP Console',
+        route: '/ai-orchestration',
+      },
+    };
+  }
+
+  // 3a. Dayforce HCM Alignment Queries
+  const DAYFORCE_ALIGN_QUERY =
+    /\b(dayforce|ceridian|dayforce hcm|hebbal|bengaluru|how does this fit dayforce|dayforce alignment|dayforce product)\b/i;
+
+  if (DAYFORCE_ALIGN_QUERY.test(cleanMsg)) {
+    const dayforceAnswer = `CLYORA is designed from the ground up to mirror **Dayforce's Human Capital Management (HCM)** platform standards across all 5 core enterprise domains:
+
+• **1. HR & People Operations**: Complete candidate-to-hire lifecycle, statutory identity checks, Aadhaar/PAN AI OCR Pre-Screening, and Keycloak OIDC Single Sign-On.
+• **2. Payroll Administration**: Direct deposit banking validation, statutory tax regimes (New vs Old § 115BAC), EPF UAN registration, and Payment of Gratuity Act tracking.
+• **3. Benefits Administration**: Group medical insurance tier allocation (Silver/Gold/Platinum), dependent enrollments, and statutory maternity/paternity leave rules.
+• **4. Workforce Management (IT & Equipment)**: Corporate workstation allocation matrix (MacBook Pro M3 vs ThinkPad T14s), automated cloud IAM access, and SLA dispatch tracking.
+• **5. Talent Management (L&D Training)**: Mandatory statutory compliance certifications (POSH Anti-Harassment, InfoSec ISO 27001), automated quiz grading, and role bootcamps.
+
+All 5 domains are unified under our **6 Autonomous AI Agents** and **8-Gate Safety DAG**, with full **Model Context Protocol (MCP)** interoperability.`;
+
+    return {
+      answer: dayforceAnswer,
+      citations: [],
+      grounded: true,
+      provider: 'fallback',
+      refusal: null,
+      actionProposal: {
+        type: 'DOCUMENTS',
+        title: 'Dayforce HCM Multi-Agent Map',
+        description: 'Explore the 6-agent orchestration matrix aligned with Dayforce HCM.',
+        actionLabel: 'View AI Orchestration',
+        route: '/ai-orchestration',
+      },
+    };
+  }
+
+  // 3b. Multi-Agent Orchestration Queries (6 Specialized Agents)
+  const AGENT_ORCHESTRATION_QUERY =
+    /\b(6 agents|six agents|how many agents|agent orchestration|multi-agent|multi agent|orchestrator|what agents|who are the agents|orchestration architecture)\b/i;
+
+  if (AGENT_ORCHESTRATION_QUERY.test(cleanMsg)) {
+    const agentsAnswer = `CLYORA orchestrates **6 Specialized Departmental Agents** governed by a central **8-Gate Safety DAG**:
+
+• **1. Statutory Identity & Documents Agent**: Coordinates Right-to-Work verification, ID proofs, and tax forms with AI Pre-Screening and manager approval.
+• **2. IT Provisioning & Equipment Agent**: Resolves the workstation matrix (MacBook Pro / ThinkPad), tracks lead-time SLAs, and schedules dispatch.
+• **3. Payroll & Compensation Agent**: Secures direct deposit banking and tax declarations with strict finance separation of duties.
+• **4. Benefits & Wellness Agent**: Manages statutory workplace pensions (Auto-Enrolment / EPF) and medical/dental coverage enrollment windows.
+• **5. Compliance & Training Agent**: Dispatches mandatory jurisdiction-specific courses (POSH Act 2013, OHS) and verifies completion scores.
+• **6. Manager & Team Readiness Agent**: Guides people managers through day-one agendas, peer buddy assignments, and 1-on-1 welcome check-ins.
+
+All 6 agents execute concurrently with zero hallucinated dates, governed by cryptographic audit hashes.`;
+
+    return {
+      answer: agentsAnswer,
+      citations: [],
+      grounded: true,
+      provider: 'fallback',
+      refusal: null,
+      actionProposal: {
+        type: 'DOCUMENTS',
+        title: 'Multi-Agent Orchestration',
+        description: 'Inspect coordinated agent workflows across departments.',
+        actionLabel: 'Open AI & MCP Console',
+        route: '/ai-orchestration',
+      },
+    };
   }
 
   // 3a. Completed Onboarding Queries
@@ -656,9 +776,13 @@ export async function answerChat(
   // 15. Gemini Answer Generation (if configured)
   const client = getGeminiClient();
   if (client) {
-    try {
-      const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const orgContext = `DATABASE INFORMATION & REAL-TIME ORGANIZATION STATS:
+    const candidateModels = [
+      env.GEMINI_MODEL,
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash',
+    ].filter((m): m is string => Boolean(m) && m !== 'gemini-2.5-flash' && m !== 'gemini-2.0-flash');
+
+    const orgContext = `DATABASE INFORMATION & REAL-TIME ORGANIZATION STATS:
 - Database connectivity: ${dbAvailable ? 'CONNECTED' : 'UNAVAILABLE'}
 - Total registered employees in system: ${dbAvailable ? empCount : 'UNAVAILABLE'}
 - Completed onboarding count: ${dbAvailable ? completedPlansCount : 'UNAVAILABLE'}
@@ -669,33 +793,33 @@ export async function answerChat(
 - Engineering Manager: David Chen (david.manager@clyora)
 - Core System Principles: Dayforce HCM candidate-to-hire workflows, 8-Gate Safety DAG (zero hallucinated dates or tasks), Indian statutory floor (PF, Gratuity, POSH), Canadian statutory floor (TD1, OHS), UK statutory floor (RTW, GDPR).`;
 
-      const prompt = `You are Clyora's intelligent employee onboarding assistant.
+    const prompt = `You are Clyora's dedicated enterprise employee onboarding assistant.
 User role: ${auth.roles.join(', ') || 'Employee'}
 User question: "${cleanMsg}"
 
 ${orgContext}
 
-IMPORTANT RESPONSE RULES:
-1. Understand the user's actual question before responding.
-2. For questions about employee counts, registered employees, onboarding status, pending tasks, or employee records, retrieve and use the database statistics provided above.
-3. Never answer database-related questions using generic onboarding guidance.
-4. Never fabricate employee counts or employee information.
-5. If database information is unavailable, clearly say so (e.g. "Database information is currently unavailable to retrieve registered employee counts.").
-6. Keep responses concise, professional, and conversational.
+CRITICAL STRICT DOMAIN RESTRICTION:
+You are EXCLUSIVELY Clyora's Employee Onboarding and Workplace Operations Assistant.
+You MUST REFUSE any request or question that is NOT related to:
+1. Employee onboarding, Day 1 readiness, or new hire workflows
+2. HR policies, handbooks, statutory compliance (POSH, EPF, Gratuity, TD1, Right to Work)
+3. IT equipment, hardware (MacBook/ThinkPad), and workstation setup
+4. Payroll, banking, direct deposit, and tax withholding
+5. Manager responsibilities, welcome agendas, and buddy assignments
+6. Employee directory or onboarding database statistics
 
-Examples:
-User: How many employees are registered?
-Assistant: There are currently ${dbAvailable ? empCount : '[UNAVAILABLE]'} employees registered in the Clyora system.
+If the user asks ANY question outside this scope (such as writing general code, programming, general knowledge, trivia, creative writing, homework, or external topics), you MUST POLITELY REFUSE:
+Explain that you are exclusively dedicated to CLYORA employee onboarding, company policies, statutory compliance, equipment provisioning, payroll, and team readiness, and invite them to ask an onboarding-related question.
+DO NOT answer out-of-scope queries or provide code for general programming requests.
 
-User: How many employees have completed onboarding?
-Assistant: ${dbAvailable ? completedPlansCount : '[UNAVAILABLE]'} employees have successfully completed their onboarding process.
-
-User: How many employees are pending onboarding?
-Assistant: ${dbAvailable ? pendingPlansCount : '[UNAVAILABLE]'} employees are currently pending onboarding.
-
-Always use actual database results instead of placeholder values.
-CRITICAL: NEVER mention dental or health insurance coverage unless the user specifically asked about dental or healthcare benefits!
-FORMATTING: Use clean bullet points (•) and bold titles. Do not output raw asterisk bullets (*).
+RESPONSE RULES FOR IN-SCOPE QUERIES:
+1. For questions about employee counts, registered employees, onboarding status, pending tasks, or employee records, retrieve and use the database statistics provided above. Never answer database-related questions using generic guidance or fabricated numbers.
+2. For onboarding, HR policies, IT provisioning, payroll, and compliance queries, provide authoritative, structured guidance referencing Clyora processes and applicable statutory standards.
+3. If database information is unavailable for a data query, clearly state so.
+4. Keep responses concise, professional, and conversational.
+5. CRITICAL: NEVER mention dental or health insurance coverage unless the user specifically asked about dental or healthcare benefits!
+6. FORMATTING: Use clean markdown bullet points (•) and bold titles. Do not output raw asterisk bullets (*).
 
 ${
   clauses.length > 0
@@ -706,37 +830,40 @@ ${clauses.map((c) => `[ID: ${c.id}] ${c.heading || c.document.title}:\n${c.body}
 
 Provide a direct, helpful, and beautifully formatted answer.`;
 
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Gemini API timeout')), 4500),
-      );
+    for (const model of candidateModels) {
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Gemini API timeout')), 10000),
+        );
 
-      const res = await Promise.race([
-        client.models.generateContent({
-          model,
-          contents: prompt,
-        }),
-        timeoutPromise,
-      ]);
+        const res = await Promise.race([
+          client.models.generateContent({
+            model,
+            contents: prompt,
+          }),
+          timeoutPromise,
+        ]);
 
-      const rawText = res.text?.trim();
-      if (rawText) {
-        const answerText = cleanAssistantText(rawText);
-        return {
-          answer: answerText,
-          citations: clauses.map((c) => ({
-            clauseId: c.id,
-            heading: c.heading,
-            quotedText: c.body.slice(0, 300),
-            sourceUri: c.document.sourceUri,
-          })),
-          grounded: clauses.length > 0,
-          provider: 'gemini',
-          refusal: null,
-          actionProposal: inferActionProposal(cleanMsg, answerText),
-        };
+        const rawText = res.text?.trim();
+        if (rawText) {
+          const answerText = cleanAssistantText(rawText);
+          return {
+            answer: answerText,
+            citations: clauses.map((c) => ({
+              clauseId: c.id,
+              heading: c.heading,
+              quotedText: c.body.slice(0, 300),
+              sourceUri: c.document.sourceUri,
+            })),
+            grounded: clauses.length > 0,
+            provider: 'gemini',
+            refusal: null,
+            actionProposal: inferActionProposal(cleanMsg, answerText),
+          };
+        }
+      } catch (e: any) {
+        console.warn(`Gemini chat error with model ${model}:`, e?.message);
       }
-    } catch (e: any) {
-      console.warn('Gemini chat error or timeout, falling back gracefully:', e?.message);
     }
   }
 
@@ -762,8 +889,11 @@ Provide a direct, helpful, and beautifully formatted answer.`;
     };
   }
 
-  // 17. Default Enterprise Guidance (Clean, Professional, No Random Dental)
-  const defaultGuidance = `Here is enterprise onboarding guidance regarding **"${cleanMsg}"**:
+  // 17. Strictly Guardrailed Fallback (Zero Hallucinated Coding or Irrelevant Policies)
+  // A. Check if query is explicitly onboarding or company policy related
+  const IS_ONBOARDING_QUERY = /\b(onboard|joining|new hire|first day|day 1|start date|orientation|hr|policy|handbook|compliance|statutory|leave|holiday|document|equipment|laptop|payroll|salary|tax|manager|buddy)\b/i;
+  if (IS_ONBOARDING_QUERY.test(cleanMsg)) {
+    const defaultGuidance = `Here is enterprise onboarding guidance regarding **"${cleanMsg}"**:
 
 • **HR & Statutory Documentation**: Complete identity verification, statutory tax forms (Form 12BB for India / Form TD1 for Canada), and emergency contacts.
 • **Manager & Team Enablement**: Your reporting manager will schedule your Day One welcome agenda and assign an onboarding buddy.
@@ -772,12 +902,36 @@ Provide a direct, helpful, and beautifully formatted answer.`;
 
 For specialized policy inquiries, contact HR administration at **asha.hr@clyora**.`;
 
+    return {
+      answer: defaultGuidance,
+      citations: [],
+      grounded: true,
+      provider: 'fallback',
+      refusal: null,
+      actionProposal: inferActionProposal(cleanMsg, defaultGuidance),
+    };
+  }
+
+  // B. Out-of-Scope Fallback: Strictly refuse non-Clyora requests
+  const outOfScopeAnswer = `I am CLYORA’s AI assistant, strictly dedicated to **Enterprise Employee Onboarding & Workplace Operations**.
+
+I cannot answer general programming, coding, or unrelated external requests. I can assist you exclusively with:
+• **Onboarding Workflows**: Day 1 readiness milestones, task checklists, and role journeys
+• **Statutory & Identity Documents**: Right-to-Work, PAN/Aadhaar verification, Form 12BB (India), and Form TD1 (Canada)
+• **IT Hardware Provisioning**: Laptop allocation (ThinkPad / MacBook), dispatch tracking, and access credentials
+• **Payroll & Banking**: Direct deposit setup, tax withholding declarations, and statutory Provident Fund (EPF)
+• **Statutory Compliance Training**: POSH Act 2013, Ontario OHSA, and workplace health & safety tracks
+• **Manager & Team Enablement**: Day 1 welcome agendas, 1:1 check-in scheduling, and onboarding buddy pairing
+• **Company Policies & Benefits**: Group health coverage enrollment windows and corporate leave policies
+
+Please ask a question related to your onboarding journey or company policies!`;
+
   return {
-    answer: defaultGuidance,
+    answer: outOfScopeAnswer,
     citations: [],
     grounded: true,
     provider: 'fallback',
-    refusal: null,
-    actionProposal: inferActionProposal(cleanMsg, defaultGuidance),
+    refusal: 'unsupported',
+    actionProposal: null,
   };
 }

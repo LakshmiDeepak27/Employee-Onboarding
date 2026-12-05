@@ -9,11 +9,11 @@ import readline from "node:readline";
 import { prisma, checkDatabaseConnection } from "../db/client.js";
 import { policyService } from "../ai/policyService.js";
 
-const SERVER_NAME = "clyora-onboarding-mcp";
-const SERVER_VERSION = "1.0.0";
-const PROTOCOL_VERSION = "2024-11-05";
+export const SERVER_NAME = "clyora-onboarding-mcp";
+export const SERVER_VERSION = "1.0.0";
+export const PROTOCOL_VERSION = "2024-11-05";
 
-const TOOLS = [
+export const TOOLS = [
   {
     name: "clyora_list_employees",
     description: "List employees currently undergoing onboarding, filtered by jurisdiction, status, or department.",
@@ -86,9 +86,23 @@ const TOOLS = [
       properties: {},
     },
   },
+  {
+    name: "clyora_get_agent_orchestration_status",
+    description: "Get real-time orchestration status of all 6 specialized agents (Documents, IT, Payroll, Benefits, Training, Manager) under the 8-Gate Safety DAG.",
+    inputSchema: {
+      type: "object",
+      required: ["employeeId"],
+      properties: {
+        employeeId: {
+          type: "string",
+          description: "UUID or employee number (e.g. EMP-0001)",
+        },
+      },
+    },
+  },
 ];
 
-async function handleToolCall(name: string, args: Record<string, any>) {
+export async function handleToolCall(name: string, args: Record<string, any>) {
   switch (name) {
     case "clyora_list_employees": {
       const where: any = {};
@@ -131,7 +145,16 @@ async function handleToolCall(name: string, args: Record<string, any>) {
     case "clyora_get_onboarding_plan": {
       const isUuid = /^[0-9a-f-]{36}$/i.test(args.employeeId);
       const employee = await prisma.employee.findFirst({
-        where: isUuid ? { id: args.employeeId } : { employeeNumber: args.employeeId },
+        where: isUuid
+          ? { id: args.employeeId }
+          : {
+              OR: [
+                { employeeNumber: args.employeeId },
+                { workEmail: args.employeeId },
+                { personalEmail: args.employeeId },
+                { user: { email: args.employeeId } },
+              ],
+            },
         include: {
           plans: {
             orderBy: { createdAt: "desc" },
@@ -228,7 +251,16 @@ async function handleToolCall(name: string, args: Record<string, any>) {
     case "clyora_verify_compliance_gates": {
       const isUuid = /^[0-9a-f-]{36}$/i.test(args.employeeId);
       const employee = await prisma.employee.findFirst({
-        where: isUuid ? { id: args.employeeId } : { employeeNumber: args.employeeId },
+        where: isUuid
+          ? { id: args.employeeId }
+          : {
+              OR: [
+                { employeeNumber: args.employeeId },
+                { workEmail: args.employeeId },
+                { personalEmail: args.employeeId },
+                { user: { email: args.employeeId } },
+              ],
+            },
         include: {
           plans: {
             orderBy: { createdAt: "desc" },
@@ -275,6 +307,86 @@ async function handleToolCall(name: string, args: Record<string, any>) {
           activeOnboardingPlans: plansCount,
           supportedJurisdictions: jurisdictions.map((j) => `${j.code} (${j.displayName})`),
           departments: departments.map((d) => d.name),
+        },
+      };
+    }
+
+    case "clyora_get_agent_orchestration_status": {
+      const isUuid = /^[0-9a-f-]{36}$/i.test(args.employeeId);
+      const employee = await prisma.employee.findFirst({
+        where: isUuid
+          ? { id: args.employeeId }
+          : {
+              OR: [
+                { employeeNumber: args.employeeId },
+                { workEmail: args.employeeId },
+                { personalEmail: args.employeeId },
+                { user: { email: args.employeeId } },
+              ],
+            },
+        include: {
+          plans: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            include: { tasks: true },
+          },
+        },
+      });
+
+      if (!employee) return { error: `Employee '${args.employeeId}' not found.` };
+      const plan = (employee as any).plans?.[0];
+      const tasks = plan?.tasks ?? [];
+
+      const getAgentState = (serviceName: string) => {
+        const sTasks = tasks.filter((t: any) => String(t.service).toUpperCase() === serviceName.toUpperCase());
+        const done = sTasks.filter((t: any) => t.status === "COMPLETED").length;
+        const total = sTasks.length;
+        return {
+          totalTasks: total,
+          completedTasks: done,
+          status: total === 0 ? "NOT_APPLICABLE" : done === total ? "CLEARANCE_GRANTED" : done > 0 ? "DISPATCHED_IN_PROGRESS" : "PENDING_DAG_GATE",
+        };
+      };
+
+      return {
+        orchestrator: {
+          architecture: "Central 8-Gate Safety DAG Orchestrator",
+          multiAgentCoordination: "ACTIVE",
+          planStatus: plan?.status ?? "NO_PLAN",
+          candidate: `${employee.firstName} ${employee.lastName} (${employee.employeeNumber})`,
+          jurisdiction: employee.jurisdictionCode,
+        },
+        specializedAgents: {
+          documentAgent: {
+            name: "Statutory Identity & Documents Agent",
+            role: "Collects IDs, passports, tax forms with automated AI pre-screening",
+            ...getAgentState("documents"),
+          },
+          itProvisioningAgent: {
+            name: "IT Hardware & Equipment Agent",
+            role: "Workstation catalog, lead-time tracking, laptop imaging & delivery",
+            ...getAgentState("equipment"),
+          },
+          payrollAgent: {
+            name: "Finance & Payroll Agent",
+            role: "Direct deposit banking, statutory tax withholdings, separation of duties",
+            ...getAgentState("payroll"),
+          },
+          benefitsAgent: {
+            name: "Benefits & Pensions Agent",
+            role: "Statutory workplace pensions and healthcare elections",
+            ...getAgentState("benefits"),
+          },
+          trainingAgent: {
+            name: "Compliance & Learning Agent",
+            role: "Mandatory statutory courses (POSH, OHS, GDPR) with score audits",
+            ...getAgentState("training"),
+          },
+          managerAgent: {
+            name: "Manager & Team Readiness Agent",
+            role: "Welcome buddy assignment, first-day agendas, orientation check-ins",
+            ...getAgentState("manager"),
+          },
         },
       };
     }
@@ -384,7 +496,16 @@ async function startMcpServer() {
   });
 }
 
-startMcpServer().catch((err) => {
-  console.error("MCP Server crashed:", err);
-  process.exit(1);
-});
+export { startMcpServer };
+
+const isDirectRun =
+  process.argv[1]?.includes("server.ts") ||
+  process.argv[1]?.includes("server.js") ||
+  process.env.RUN_MCP_STDIO === "true";
+
+if (isDirectRun) {
+  startMcpServer().catch((err) => {
+    console.error("MCP Server crashed:", err);
+    process.exit(1);
+  });
+}

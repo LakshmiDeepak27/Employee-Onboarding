@@ -150,6 +150,7 @@ export const ROLES: readonly RoleDef[] = [
     grants: at(
       "ORG",
       "employee.read",
+      "plan.read",
       "task.read",
       "equipment.read",
       "equipment.assign",
@@ -170,6 +171,7 @@ export const ROLES: readonly RoleDef[] = [
       "task.complete",
       "task.escalate",
       "document.read",
+      "document.verify",
       "equipment.read",
       "benefit.read",
       "training.read",

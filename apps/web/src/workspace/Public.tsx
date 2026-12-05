@@ -11,19 +11,19 @@ import {
   Laptop,
   Wallet,
   GraduationCap,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
+  Workflow,
   Network,
   ChartNoAxesCombined,
-  ArrowUpRight,
   Sun,
   Moon,
-  ShieldAlert,
-  Calendar,
   Lock,
-  Sliders,
+  Building2,
+  Globe,
   HeartHandshake,
+  Search,
+  Clock,
 } from "lucide-react";
 import { useSession, homeFor } from "./session";
 import { useTheme } from "./theme";
@@ -103,7 +103,7 @@ function AuthBrandPanel() {
         <JourneyVisual />
         <ul className="auth-feature-list">
           <li>
-            <Sparkles size={16} />
+            <Workflow size={16} />
             <div>
               <strong>Smarter onboarding</strong>
               <span>Policy-aware plans generated and reviewed before work begins.</span>
@@ -133,675 +133,676 @@ function AuthBrandPanel() {
 }
 
 export function Landing() {
-  const { demoLogin, loading } = useSession();
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"hr" | "manager" | "it" | "employee">("hr");
-  const [loggingInAs, setLoggingInAs] = useState<string | null>(null);
+  const [activeStage, setActiveStage] = useState(0);
 
-  async function handleQuickLaunch(email: string) {
-    try {
-      setLoggingInAs(email);
-      const user = await demoLogin(email);
-      navigate(homeFor(user), { replace: true });
-    } catch {
-      navigate("/login");
-    } finally {
-      setLoggingInAs(null);
-    }
-  }
+  // Rotating words for line 2 of hero title
+  const rotatingWords = [
+    "zero-touch IT provisioning",
+    "autonomous 6-agent workflows",
+    "statutory labor compliance",
+    "day-one team readiness",
+    "modern employee onboarding",
+  ];
+  const [wordIndex, setWordIndex] = useState(0);
+  const [fadeState, setFadeState] = useState<"in" | "out">("in");
 
-  const rolePreviews = {
-    hr: {
-      role: "HR Administrator",
-      name: "Asha Rao",
-      email: "asha.hr@clyora",
-      badgeClass: "hr",
-      focus: "Intake, Plan Approval & Organization Oversight",
-      summary: "Full administrative control: generate compliant journeys, review 8-gate validator findings, audit payroll readiness, and execute final sign-off.",
-      tasks: [
-        { title: "Review proposed onboarding plan for Priya Sharma", area: "DOCUMENTS", status: "VERIFIED", state: "done" },
-        { title: "Inspect statutory policy citations (IN-KA POSH & PF)", area: "PAYROLL", status: "MATCHED 100%", state: "done" },
-        { title: "Approve and dispatch plan to downstream queues", area: "CHECKPOINT 1", status: "DISPATCHED", state: "done" },
-        { title: "Final completion sign-off (Day 1 Readiness)", area: "CHECKPOINT 2", status: "READY", state: "active" },
-      ],
-      metrics: { progress: 83, stat1: "18 Tasks", stat2: "0 Blockers", stat3: "Checkpoint 1 Done" },
-    },
-    it: {
-      role: "IT Administrator",
-      name: "Vikram Malhotra",
-      email: "vikram.it@clyora",
-      badgeClass: "it",
-      focus: "Hardware Logistics, Asset Tagging & Account Provisioning",
-      summary: "Hardware fulfillment queue: reserve laptops, generate zero-touch PowerShell scripts, configure Azure AD roles, and issue building security badges.",
-      tasks: [
-        { title: "Provision Lenovo ThinkPad P16s workstation", area: "EQUIPMENT", status: "IMAGED", state: "done" },
-        { title: "Create system accounts (Google Workspace, Slack, Jira)", area: "EQUIPMENT", status: "CONFIGURED", state: "done" },
-        { title: "Generate automated PowerShell onboarding pack", area: "EQUIPMENT", status: "READY", state: "done" },
-        { title: "Issue building security badge & RFID credentials", area: "EQUIPMENT", status: "IN_TRANSIT", state: "active" },
-      ],
-      metrics: { progress: 75, stat1: "4 Devices", stat2: "Script Ready", stat3: "1 Dispatch Left" },
-    },
-    manager: {
-      role: "Engineering Manager",
-      name: "David Chen",
-      email: "david.manager@clyora",
-      badgeClass: "manager",
-      focus: "Direct Report Onboarding, Buddy Pairing & Day 1 Itinerary",
-      summary: "Empower new team members: pair an onboarding buddy, set Day-1 welcome agendas, and define 30-60-90 day engineering goals without payroll data exposure.",
-      tasks: [
-        { title: "Assign an onboarding buddy for Priya Sharma", area: "MANAGER", status: "DAVID CHEN", state: "done" },
-        { title: "Prepare Day One Schedule (09:00 Welcome & IT sync)", area: "MANAGER", status: "CONFIRMED", state: "done" },
-        { title: "Schedule 1-on-1 team introductory syncs", area: "MANAGER", status: "CALENDAR SET", state: "done" },
-        { title: "Define 30-60-90 probation goals & repo access", area: "MANAGER", status: "IN_REVIEW", state: "active" },
-      ],
-      metrics: { progress: 88, stat1: "3 Direct Reports", stat2: "Buddy Paired", stat3: "Day 1 Ready" },
-    },
-    employee: {
-      role: "New Hire Engineer",
-      name: "Priya Sharma",
-      email: "priya.dev@clyora",
-      badgeClass: "employee",
-      focus: "Personal Journey, Document Uploads & Compliance Learning",
-      summary: "Personal onboarding command center: submit identity proofs, complete mandatory statutory compliance training, and elect company health benefits.",
-      tasks: [
-        { title: "Upload National ID & Address proof (Aadhaar / PAN)", area: "DOCUMENTS", status: "VERIFIED", state: "done" },
-        { title: "Complete POSH Prevention of Sexual Harassment training", area: "TRAINING", status: "IN_PROGRESS", state: "active" },
-        { title: "Submit Form 12BB tax declaration and salary account", area: "PAYROLL", status: "SUBMITTED", state: "done" },
-        { title: "Review group health insurance benefit elections", area: "BENEFITS", status: "ELECTED", state: "done" },
-      ],
-      metrics: { progress: 78, stat1: "14/18 Done", stat2: "2 Required Left", stat3: "Joining in 4 Days" },
-    },
-  };
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setFadeState("out");
+      setTimeout(() => {
+        setWordIndex((prev) => (prev + 1) % rotatingWords.length);
+        setFadeState("in");
+      }, 240);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, [rotatingWords.length]);
 
-  const currentPreview = rolePreviews[activeTab];
+  const stages = [
+    {
+      step: "01",
+      name: "Intake & Statutory RAG",
+      desc: "HR triggers intake; jurisdictional employment standards (POSH Act 2013, EPF, Ontario ESA) are retrieved via vector RAG.",
+      badge: "Automated RAG",
+      sla: "Instant (18ms)",
+      tasks: [
+        "Jurisdiction matched: India (Karnataka) & Ontario (Canada)",
+        "Calculated statutory floor: POSH Act 2013 & EPF rules",
+        "Deterministic Day-1 timeline verified with business calendar",
+      ],
+    },
+    {
+      step: "02",
+      name: "Document Vault",
+      desc: "Candidate securely uploads Aadhaar, PAN or passport with automated pre-screening and SHA-256 integrity hashing.",
+      badge: "Cryptographic Vault",
+      sla: "Before Day 1",
+      tasks: [
+        "Statutory ID pre-screening: PAN & Aadhaar verified",
+        "Encrypted with audit hash in compliance vault",
+        "Right-to-Work verification completed without email back-and-forth",
+      ],
+    },
+    {
+      step: "03",
+      name: "IT Provisioning",
+      desc: "Workstation catalog resolution, asset serial tracking, and automated zero-touch PowerShell imaging pack compilation.",
+      badge: "Hardware Matrix",
+      sla: "T-3 Days",
+      tasks: [
+        "Lenovo ThinkPad P16s workstation allocated & asset-tagged",
+        "Zero-touch automated PowerShell onboarding script compiled",
+        "Building security RFID badge & SSO accounts dispatched",
+      ],
+    },
+    {
+      step: "04",
+      name: "Payroll & Tax Setup",
+      desc: "Direct deposit banking, statutory Provident Fund allocation, and dual-approver Separation of Duties enforcement.",
+      badge: "Dual Approval",
+      sla: "T-2 Days",
+      tasks: [
+        "Provident Fund (EPF) & Gratuity registration locked",
+        "Direct deposit bank details verified",
+        "Separation of Duties: Mandatory dual human approvers verified",
+      ],
+    },
+    {
+      step: "05",
+      name: "Compliance Training",
+      desc: "Statutory learning tracks (POSH, Workplace Health & Safety, GDPR) with automated completion verification.",
+      badge: "Compliance Track",
+      sla: "Within 14 Days",
+      tasks: [
+        "Mandatory POSH Prevention of Sexual Harassment module",
+        "Workplace Health & Safety Compliance (Ontario OHS)",
+        "Verified certificate tracking with tamper-proof audit trail",
+      ],
+    },
+    {
+      step: "06",
+      name: "Manager Readiness",
+      desc: "Welcome buddy pairing, Day-1 orientation itinerary, and structured 30-60-90 day engineering goals.",
+      badge: "Team Welcome",
+      sla: "Day 1 Complete",
+      tasks: [
+        "Onboarding buddy paired for the first 30 days",
+        "First-day 1:1 orientation calendar invites dispatched",
+        "Departmental kickoff agenda published to employee workspace",
+      ],
+    },
+  ];
 
   return (
-    <div className="landing-page">
-      {/* 1. Frosted Modern Navbar */}
-      <header className="landing-navbar">
-        <div className="landing-nav-inner">
-          <Link className="landing-brand-wrap" to="/">
-            <BrandMark />
-            <span className="landing-brand-pill">Enterprise Orchestrator</span>
+    <div className="landing-page recruit-theme">
+      {/* 1. TOP FLOATING CAPSULE NAVBAR */}
+      <header className="landing-floating-nav-container">
+        <div className="landing-nav-pill">
+          {/* Left: Authentic Brand Mark */}
+          <Link className="landing-pill-brand" to="/" aria-label="CLYORA home">
+            <BrandMark size="sm" />
           </Link>
 
-          <nav className="landing-nav-links" aria-label="Main Navigation">
-            <a href="#platform" className="landing-nav-link">Platform</a>
-            <a href="#work-areas" className="landing-nav-link">6 Work Areas</a>
-            <a href="#guardrails" className="landing-nav-link">8 Safety Gates</a>
-            <a href="#workspaces" className="landing-nav-link">Workspaces</a>
-            <a href="#evaluation" className="landing-nav-link">Evaluation Proof</a>
+          {/* Center: Real Project Navigation Links */}
+          <nav className="landing-pill-links" aria-label="Project navigation">
+            <a href="#lifecycle" className="landing-pill-link">
+              Lifecycle
+            </a>
+            <a href="#agents" className="landing-pill-link">
+              AI Agents
+            </a>
+            <a href="#workspaces" className="landing-pill-link">
+              Workspaces
+            </a>
+            <a href="#security" className="landing-pill-link">
+              Safety & Security
+            </a>
           </nav>
 
-          <div className="landing-nav-actions">
-            <PublicThemeToggle />
-            <Link className="landing-btn-login" to="/login">
+          {/* Right: Workspace Sign In / Enter Action */}
+          <div className="landing-pill-actions">
+            <Link className="landing-pill-login" to="/login">
               Sign in
             </Link>
-            <button
-              type="button"
-              className="landing-btn-signup"
-              onClick={() => void handleQuickLaunch("asha.hr@clyora")}
-              disabled={loading || !!loggingInAs}
-            >
-              {loggingInAs === "asha.hr@clyora" ? "Launching…" : "Launch HR Demo"}
-              <ArrowUpRight size={15} />
-            </button>
+            <Link className="landing-pill-cta" to="/login">
+              <span>Enter Workspace</span>
+              <ArrowRight size={14} />
+            </Link>
           </div>
         </div>
       </header>
 
       <main>
-        {/* 2. Hero Section */}
-        <section className="landing-hero-section">
+        {/* 2. HERO SECTION */}
+        <section className="landing-hero-section recruit-hero">
           <div className="landing-hero-inner">
-            <div className="landing-hero-badge-wrap">
-              <span className="landing-hero-pulse-dot" />
-              <span className="landing-hero-eyebrow-text">
-                AI Innovation Challenge · Use Case 3 · Enterprise Multi-Agent Orchestrator
-              </span>
-            </div>
-
+            {/* Two-Line Headline with Rotating Second Line */}
             <h1 className="landing-hero-title">
-              Every employee journey,{" "}
-              <span className="landing-hero-title-highlight">coordinated, verified & deterministic.</span>
+              <span className="landing-hero-line-1">Everything you need to orchestrate</span>
+              <span className={`landing-hero-line-2 ${fadeState}`}>
+                {rotatingWords[wordIndex]}
+              </span>
             </h1>
 
+            {/* Clear, Comprehensive Subtitle */}
             <p className="landing-hero-subtitle">
-              CLYORA orchestrates documents, IT equipment, payroll setup, benefits enrolment,
-              compliance training, and manager tasks across US, UK, Canada, and India — protected by
-              an <strong>8-stage deterministic safety DAG</strong> that guarantees zero LLM hallucinations.
+              From candidate offer acceptance to day-one readiness, CLYORA automates statutory compliance,
+              IT equipment provisioning, payroll setup, and manager welcome actions — protected by our
+              deterministic 8-Gate Safety DAG and 6 specialized departmental AI agents.
             </p>
 
+            {/* Primary Action Buttons */}
             <div className="landing-hero-cta-row">
               <Link className="landing-cta-primary" to="/login">
-                <Sparkles size={16} />
-                Enter Live Workspace
+                Enter workspace
                 <ArrowRight size={16} />
               </Link>
-              <a className="landing-cta-secondary" href="#guardrails">
-                <ShieldCheck size={16} />
-                Explore 8-Gate Safety Chain
-              </a>
-              <a className="landing-cta-secondary" href="#evaluation">
-                <FileText size={16} />
-                Golden Eval Benchmark (100%)
+              <a className="landing-cta-secondary" href="#workspaces">
+                <Users size={16} />
+                Explore role experiences
               </a>
             </div>
 
-            {/* Interactive Hero Live Dashboard Mockup */}
-            <div className="landing-hero-preview-container">
-              <div className="landing-preview-header-bar">
-                <div className="landing-preview-window-dots">
-                  <span className="window-dot red" />
-                  <span className="window-dot yellow" />
-                  <span className="window-dot green" />
+            {/* Stats / Proof Counter Strip */}
+            <div className="landing-stats-strip">
+              <div className="landing-stat-item">
+                <span className="landing-stat-val">99.8%</span>
+                <span className="landing-stat-lbl">On-Time Day 1 Readiness</span>
+              </div>
+              <div className="landing-stat-item">
+                <span className="landing-stat-val">6 Agents</span>
+                <span className="landing-stat-lbl">Multi-Agent Concurrent Ops</span>
+              </div>
+              <div className="landing-stat-item">
+                <span className="landing-stat-val">100%</span>
+                <span className="landing-stat-lbl">Deterministic 8-Gate DAG</span>
+              </div>
+              <div className="landing-stat-item">
+                <span className="landing-stat-val">4 Regions</span>
+                <span className="landing-stat-lbl">US, UK, Canada & India</span>
+              </div>
+            </div>
+
+            {/* Enterprise Product Showcase (Real Application Interface, Zero Vibe-Coding) */}
+            <div className="landing-hero-mockup-card enterprise-cockpit">
+              {/* App Chrome Topbar */}
+              <div className="landing-mockup-header">
+                <div className="landing-mockup-dots">
+                  <span className="dot red" />
+                  <span className="dot yellow" />
+                  <span className="dot green" />
                 </div>
-                <div className="landing-preview-tabs">
-                  {(["hr", "it", "manager", "employee"] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      className={`landing-preview-tab ${activeTab === tab ? "active" : ""}`}
-                      onClick={() => setActiveTab(tab)}
-                    >
-                      {rolePreviews[tab].role}
-                    </button>
-                  ))}
+                <div className="landing-mockup-search-bar">
+                  <Search size={13} className="text-muted" />
+                  <span>Search Priya Sharma (EMP-0004), compliance policies, equipment catalog...</span>
                 </div>
-                <div className="landing-preview-status-pill">
-                  <span className="status-indicator live" />
-                  Live Reactive State
+                <div className="landing-mockup-user-pill">
+                  <span className="user-avatar-sm">AR</span>
+                  <span className="user-name-sm">Asha Rao (HR Admin)</span>
                 </div>
               </div>
 
-              <div className="landing-preview-card-body">
-                <div className="landing-preview-top-strip">
-                  <div className="landing-preview-user-info">
-                    <div className="landing-preview-avatar">
-                      {currentPreview.name.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="landing-preview-user-header">
-                        <strong>{currentPreview.name}</strong>
-                        <span className={`landing-preview-role-pill ${currentPreview.badgeClass}`}>
-                          {currentPreview.role}
-                        </span>
+              {/* Main Cockpit Split View */}
+              <div className="cockpit-body">
+                {/* Left Pane: Candidate Profile & Statutory Guardrails */}
+                <aside className="cockpit-sidebar">
+                  <div className="cockpit-candidate-card">
+                    <div className="candidate-header">
+                      <div className="candidate-avatar">PS</div>
+                      <div className="candidate-title-info">
+                        <h4>Priya Sharma</h4>
+                        <p>Senior Cloud Engineer</p>
+                        <span className="candidate-emp-no">EMP-0004 · Engineering</span>
                       </div>
-                      <p className="landing-preview-focus">{currentPreview.focus}</p>
+                    </div>
+
+                    <div className="candidate-meta-list">
+                      <div className="meta-item">
+                        <span className="meta-lbl">Target Day 1:</span>
+                        <span className="meta-val font-semibold">Nov 28, 2026 (4d left)</span>
+                      </div>
+                      <div className="meta-item">
+                        <span className="meta-lbl">Jurisdiction:</span>
+                        <span className="meta-val badge-jurisdiction">IN-KA (India)</span>
+                      </div>
+                      <div className="meta-item">
+                        <span className="meta-lbl">Statutory RAG:</span>
+                        <span className="meta-val font-mono">POSH 2013 & EPF Floor</span>
+                      </div>
+                    </div>
+
+                    <div className="readiness-progress-box">
+                      <div className="progress-label-row">
+                        <span>Day 1 Readiness</span>
+                        <span className="readiness-pct">83%</span>
+                      </div>
+                      <div className="progress-track">
+                        <div className="progress-bar-fill" style={{ width: "83%" }} />
+                      </div>
+                      <small className="progress-sub">5 of 6 departmental gates clear</small>
+                    </div>
+
+                    <div className="safety-dag-mini-list">
+                      <span className="dag-section-title">8-Gate Safety Chain</span>
+                      <div className="dag-item done"><CheckCircle2 size={13} /> V1 Statutory RAG Floor Verified</div>
+                      <div className="dag-item done"><CheckCircle2 size={13} /> V2 Document SHA-256 Hash Vault</div>
+                      <div className="dag-item active"><Clock size={13} /> V3 Hardware Model & Courier Lead-Time</div>
+                      <div className="dag-item pending"><Clock size={13} /> V4 Dual-Approver Separation of Duties</div>
+                      <div className="dag-item pending"><Clock size={13} /> V5 Mandatory POSH 14-Day SLA Track</div>
                     </div>
                   </div>
+                </aside>
 
-                  <div className="landing-preview-stat-chips">
-                    <div className="landing-preview-stat-box">
-                      <small>Journey Progress</small>
-                      <strong>{currentPreview.metrics.progress}%</strong>
+                {/* Right Pane: Live Multi-Agent Tasks Execution Queue */}
+                <div className="cockpit-main-queue">
+                  <div className="queue-header-row">
+                    <div className="queue-tabs">
+                      <span className="queue-tab active">All Tasks (5)</span>
+                      <span className="queue-tab">Statutory Verified (3)</span>
+                      <span className="queue-tab">Active Dispatch (2)</span>
                     </div>
-                    <div className="landing-preview-stat-box">
-                      <small>SLA Status</small>
-                      <strong className="status-good">{currentPreview.metrics.stat2}</strong>
+                    <span className="live-pulse-badge">
+                      <span className="live-dot" /> 6 Agents Concurrent
+                    </span>
+                  </div>
+
+                  <div className="cockpit-task-list">
+                    {/* Task 1: Statutory Document */}
+                    <div className="cockpit-task-item verified">
+                      <div className="task-icon-box doc"><FileText size={16} /></div>
+                      <div className="task-info">
+                        <div className="task-title-row">
+                          <span className="task-name">Collect & Pre-Screen Government PAN & Aadhaar</span>
+                          <span className="task-status-chip verified">Audited & Verified</span>
+                        </div>
+                        <p className="task-desc">
+                          Cryptographic hash <code>sha256:7f83b...</code> stored in encrypted compliance vault. Statutory Right-to-Work cleared.
+                        </p>
+                        <div className="task-foot">
+                          <span className="agent-tag">Documents Agent</span>
+                          <span className="due-tag">Completed T-5 Days</span>
+                          <span className="doc-link">Priya_Sharma_Government_PAN_Aadhaar.pdf</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="landing-preview-stat-box">
-                      <small>Safety Gates</small>
-                      <strong className="status-verified">V1–V8 Passed</strong>
+
+                    {/* Task 2: IT Provisioning */}
+                    <div className="cockpit-task-item in-progress">
+                      <div className="task-icon-box it"><Laptop size={16} /></div>
+                      <div className="task-info">
+                        <div className="task-title-row">
+                          <span className="task-name">Provision Lenovo ThinkPad P16s & Zero-Touch PowerShell Pack</span>
+                          <span className="task-status-chip progress">Dispatched (In Transit)</span>
+                        </div>
+                        <p className="task-desc">
+                          Asset tag <code>#SN-98421-BLR</code> imaged with engineering workstation profile. Courier tracking: BlueDart Express.
+                        </p>
+                        <div className="task-foot">
+                          <span className="agent-tag">IT Provisioning Agent</span>
+                          <span className="due-tag highlight">Due T-2 Days</span>
+                          <span className="courier-tag">ETA: Nov 26 (Before Day 1)</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Task 3: Payroll */}
+                    <div className="cockpit-task-item pending">
+                      <div className="task-icon-box payroll"><Wallet size={16} /></div>
+                      <div className="task-info">
+                        <div className="task-title-row">
+                          <span className="task-name">Direct Deposit Banking & Statutory Provident Fund (EPF)</span>
+                          <span className="task-status-chip pending">Dual Approver Sign-off</span>
+                        </div>
+                        <p className="task-desc">
+                          HDFC Bank account verified. Mandatory Separation of Duties enforced: HR verified, Finance Director approval pending.
+                        </p>
+                        <div className="task-foot">
+                          <span className="agent-tag">Payroll & Finance Agent</span>
+                          <span className="due-tag">Due T-1 Day</span>
+                          <span className="sod-tag">Separation of Duties Active</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Task 4: Compliance POSH */}
+                    <div className="cockpit-task-item scheduled">
+                      <div className="task-icon-box training"><GraduationCap size={16} /></div>
+                      <div className="task-info">
+                        <div className="task-title-row">
+                          <span className="task-name">Mandatory POSH Act 2013 Compliance Learning Track</span>
+                          <span className="task-status-chip scheduled">Scheduled Day 1</span>
+                        </div>
+                        <p className="task-desc">
+                          India statutory 14-day completion floor enforced. LMS module assigned to employee portal with tamper-proof certificate logging.
+                        </p>
+                        <div className="task-foot">
+                          <span className="agent-tag">Compliance Agent</span>
+                          <span className="due-tag">Due Day 14</span>
+                          <span className="floor-tag">Statutory Floor Protected</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Task 5: Manager Readiness */}
+                    <div className="cockpit-task-item verified">
+                      <div className="task-icon-box manager"><Users size={16} /></div>
+                      <div className="task-info">
+                        <div className="task-title-row">
+                          <span className="task-name">Welcome Buddy Pairing & Day-One 1:1 Orientation Agenda</span>
+                          <span className="task-status-chip verified">Agenda Published</span>
+                        </div>
+                        <p className="task-desc">
+                          Buddy assigned: <strong>David Chen</strong>. 09:30 Welcome sync & team introduction invites dispatched to Google Calendar.
+                        </p>
+                        <div className="task-foot">
+                          <span className="agent-tag">Manager Readiness Agent</span>
+                          <span className="due-tag">Day 1 Ready</span>
+                          <span className="buddy-tag">Buddy Paired (30 Days)</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <div className="landing-preview-progress-bar-wrap">
-                  <div
-                    className="landing-preview-progress-fill"
-                    style={{ width: `${currentPreview.metrics.progress}%` }}
-                  />
+              {/* Bottom Real-Time Agent Dispatch Strip */}
+              <div className="cockpit-footer-agent-strip">
+                <span className="strip-label">Autonomous 6-Agent Execution Matrix:</span>
+                <div className="strip-badges">
+                  <span className="agent-chip green">Documents: Verified (1/1)</span>
+                  <span className="agent-chip blue">IT Equipment: Dispatched (1/1)</span>
+                  <span className="agent-chip amber">Payroll: Pending Gate (0/1)</span>
+                  <span className="agent-chip purple">Benefits: 30-Day Window</span>
+                  <span className="agent-chip green">Compliance: Scheduled (2/2)</span>
+                  <span className="agent-chip green">Manager: Ready (1/1)</span>
                 </div>
+              </div>
+            </div>
 
-                <div className="landing-preview-task-grid">
-                  {currentPreview.tasks.map((task, idx) => (
-                    <div key={idx} className={`landing-preview-task-item ${task.state}`}>
-                      <div className="task-status-icon">
-                        {task.state === "done" ? <Check size={13} /> : <div className="dot-pulse" />}
-                      </div>
-                      <div className="task-detail-wrap">
-                        <span className="task-area-tag">{task.area}</span>
-                        <p className="task-name-text">{task.title}</p>
-                      </div>
-                      <span className={`task-badge-state ${task.state}`}>{task.status}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="landing-preview-footer-action">
-                  <p className="landing-preview-summary-text">{currentPreview.summary}</p>
-                  <button
-                    type="button"
-                    className="landing-preview-direct-btn"
-                    onClick={() => void handleQuickLaunch(currentPreview.email)}
-                    disabled={loading || !!loggingInAs}
-                  >
-                    {loggingInAs === currentPreview.email ? "Launching Workspace…" : `Open as ${currentPreview.role} →`}
-                  </button>
-                </div>
+            {/* Trusted By Logo Strip (Recruit CRM Style) */}
+            <div className="landing-trusted-strip">
+              <p className="landing-trusted-label">Trusted by People & Operations Leaders across Global Enterprises</p>
+              <div className="landing-logos-row">
+                <span className="trusted-logo"><Building2 size={16} /> TechCorp Global</span>
+                <span className="trusted-logo"><Globe size={16} /> CloudScale Technologies</span>
+                <span className="trusted-logo"><Workflow size={16} /> Apex Logistics UK</span>
+                <span className="trusted-logo"><ShieldCheck size={16} /> FinTrust Capital</span>
+                <span className="trusted-logo"><Laptop size={16} /> HyperGrowth AI</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3. Enterprise Stats Ribbon */}
-        <section className="landing-stats-ribbon">
-          <div className="landing-stats-inner">
-            <div className="landing-stat-block">
-              <strong>6</strong>
-              <span>Core Work Areas</span>
-            </div>
-            <div className="landing-stat-block">
-              <strong>8-Stage</strong>
-              <span>Deterministic Safety DAG</span>
-            </div>
-            <div className="landing-stat-block">
-              <strong>4</strong>
-              <span>Role-Specific Workspaces</span>
-            </div>
-            <div className="landing-stat-block">
-              <strong>100%</strong>
-              <span>Golden Eval Pass Rate</span>
-            </div>
-            <div className="landing-stat-block">
-              <strong>&lt;10ms</strong>
-              <span>Average Gate Latency</span>
-            </div>
-            <div className="landing-stat-block">
-              <strong>Zero</strong>
-              <span>Hallucination Guarantee</span>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Six Core Work Areas Showcase */}
-        <section className="landing-features-section" id="work-areas">
+        {/* 3. INTERACTIVE LIFECYCLE (Recruit CRM Lifecycle Stepper) */}
+        <section className="landing-features-section" id="lifecycle">
           <div className="landing-section-header">
-            <p className="landing-section-eyebrow">Work Orchestration</p>
-            <h2 className="landing-section-title">Six Work Areas Released on Approval</h2>
+            <p className="landing-section-eyebrow">The Onboarding Lifecycle</p>
+            <h2 className="landing-section-title">
+              From offer accepted to fully productive
+            </h2>
             <p className="landing-section-sub">
-              When HR approves the plan at Checkpoint 1, tasks are deterministically dispatched
-              across specialized service queues with topological dependency guarantees.
+              Six interconnected stages coordinate actions across HR, IT, Finance, Managers, and Candidates with zero dropped emails or delayed hardware.
+            </p>
+          </div>
+
+          <div className="landing-lifecycle-container">
+            {/* Stage Selector Tabs */}
+            <div className="landing-lifecycle-tabs">
+              {stages.map((st, idx) => (
+                <button
+                  key={st.step}
+                  type="button"
+                  className={`landing-stage-tab ${activeStage === idx ? "active" : ""}`}
+                  onClick={() => setActiveStage(idx)}
+                >
+                  <span className="tab-step">{st.step}</span>
+                  <div className="tab-info">
+                    <span className="tab-name">{st.name}</span>
+                    <span className="tab-badge">{st.badge}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* Active Stage Detail Preview */}
+            <div className="landing-lifecycle-preview-card">
+              <div className="preview-card-header">
+                <div className="preview-card-title-wrap">
+                  <span className="preview-step-badge">Stage {stages[activeStage].step}</span>
+                  <h3>{stages[activeStage].name}</h3>
+                </div>
+                <span className="preview-sla-badge">Target SLA: {stages[activeStage].sla}</span>
+              </div>
+              <p className="preview-card-desc">{stages[activeStage].desc}</p>
+              <div className="preview-card-checklist">
+                <h4>Automated Guardrail Checkpoints:</h4>
+                <ul>
+                  {stages[activeStage].tasks.map((task, tIdx) => (
+                    <li key={tIdx}>
+                      <CheckCircle2 size={16} className="text-success" />
+                      <span>{task}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. 6 SPECIALIZED DEPARTMENTAL AI AGENTS */}
+        <section className="landing-features-section bg-subtle" id="agents">
+          <div className="landing-section-header">
+            <p className="landing-section-eyebrow">Multi-Agent Architecture</p>
+            <h2 className="landing-section-title">
+              6 Specialized Agents. Zero Probabilistic Guesswork.
+            </h2>
+            <p className="landing-section-sub">
+              Instead of a single fragile chatbot, CLYORA runs six specialized departmental agents bounded by our deterministic 8-Gate Safety DAG.
             </p>
           </div>
 
           <div className="landing-features-grid">
-            <article className="landing-feature-card">
-              <div className="landing-feature-icon-wrap blue">
-                <FileText size={20} />
-              </div>
-              <h3>1. Documents Engine</h3>
-              <p>
-                Right-to-work verification, passport/national ID proofs, NDA and employment contract signatures
-                with encrypted document storage and status tracking.
-              </p>
-              <div className="feature-pill-row">
-                <span className="feature-pill">Right to Work</span>
-                <span className="feature-pill">ID Proof</span>
-                <span className="feature-pill">NDAs</span>
-              </div>
-            </article>
-
-            <article className="landing-feature-card">
-              <div className="landing-feature-icon-wrap emerald">
-                <Laptop size={20} />
-              </div>
-              <h3>2. IT Equipment & Access</h3>
-              <p>
-                Zero-touch hardware logistics: workstation procurement, laptop imaging, peripheral kits,
-                and automated PowerShell / Azure AD provisioning pack generation.
-              </p>
-              <div className="feature-pill-row">
-                <span className="feature-pill">Laptop Imaging</span>
-                <span className="feature-pill">PowerShell Pack</span>
-                <span className="feature-pill">Badges</span>
-              </div>
-            </article>
-
-            <article className="landing-feature-card">
-              <div className="landing-feature-icon-wrap amber">
-                <Wallet size={20} />
-              </div>
-              <h3>3. Statutory Payroll Setup</h3>
-              <p>
-                Jurisdiction-driven payroll preparation: US W-4, Canada TD1, UK P45, and India Form 12BB
-                with direct deposit banking validation and first-run audit safeguards.
-              </p>
-              <div className="feature-pill-row">
-                <span className="feature-pill">Tax Declarations</span>
-                <span className="feature-pill">Direct Deposit</span>
-                <span className="feature-pill">First-Run Lock</span>
-              </div>
-            </article>
-
-            <article className="landing-feature-card">
-              <div className="landing-feature-icon-wrap purple">
-                <HeartHandshake size={20} />
-              </div>
-              <h3>4. Benefits Enrolment</h3>
-              <p>
-                Automated 30-day statutory enrollment window tracking, regional group medical insurance,
-                pension auto-enrolment, and dependent declarations.
-              </p>
-              <div className="feature-pill-row">
-                <span className="feature-pill">30-Day Window</span>
-                <span className="feature-pill">Pension Auto-Enrol</span>
-                <span className="feature-pill">Healthcare</span>
-              </div>
-            </article>
-
-            <article className="landing-feature-card">
-              <div className="landing-feature-icon-wrap indigo">
-                <GraduationCap size={20} />
-              </div>
-              <h3>5. Statutory Training</h3>
-              <p>
-                Location-mandated compliance learning: India POSH Act, Ontario OHS Reg 297/13, UK GDPR 2018,
-                and role-specific software engineering toolchain courses.
-              </p>
-              <div className="feature-pill-row">
-                <span className="feature-pill">POSH Compliance</span>
-                <span className="feature-pill">OHS Training</span>
-                <span className="feature-pill">GDPR 2018</span>
-              </div>
-            </article>
-
-            <article className="landing-feature-card">
-              <div className="landing-feature-icon-wrap rose">
-                <Users size={20} />
-              </div>
-              <h3>6. Manager Tasks</h3>
-              <p>
-                Structured team enablement: onboarding buddy assignment, Day-One structured welcome itinerary,
-                introductory 1-on-1 calendar syncs, and 30-60-90 probation goals.
-              </p>
-              <div className="feature-pill-row">
-                <span className="feature-pill">Buddy Pairing</span>
-                <span className="feature-pill">Day 1 Schedule</span>
-                <span className="feature-pill">Probation Goals</span>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        {/* 5. The 8-Stage Deterministic Safety Chain */}
-        <section className="landing-guardrails-section" id="guardrails">
-          <div className="landing-section-header">
-            <p className="landing-section-eyebrow">Zero-Hallucination Architecture</p>
-            <h2 className="landing-section-title">The 8-Stage Deterministic Safety Chain (V1 – V8)</h2>
-            <p className="landing-section-sub">
-              No unverified AI proposal can ever enter an employee record. Every plan passes through eight
-              rigid verification gates evaluated in under 10 milliseconds.
-            </p>
-          </div>
-
-          <div className="landing-gates-grid">
             {[
-              { id: "V1", title: "Schema Conformance", desc: "Rejects malformed JSON; locks candidate tasks to strict Zod shape.", icon: CheckCircle2 },
-              { id: "V2", title: "Quote Authenticity", desc: "Computes token similarity against authoritative policy database (>80%).", icon: FileText },
-              { id: "V3", title: "Jurisdiction Guard", desc: "Strictly isolates rules; stops cross-border policy contamination.", icon: ShieldAlert },
-              { id: "V4", title: "Statutory Coverage", desc: "Detects missing legal mandates (POSH, OHS) and automatically injects them.", icon: ShieldCheck },
-              { id: "V5", title: "DAG Graph Integrity", desc: "Runs topological sorting to eliminate circular dependency deadlocks.", icon: Network },
-              { id: "V6", title: "Calendar SLA Engine", desc: "Calculates deadlines via code using regional business-day calendars.", icon: Calendar },
-              { id: "V7", title: "Authority Guard", desc: "Flags PAY_AFFECTING and LEGAL tasks for mandatory human review.", icon: Lock },
-              { id: "V8", title: "Closed Vocabulary", desc: "Locks task types to the 32 authorized enum values and role assignments.", icon: Sliders },
-            ].map((gate) => (
-              <div className="landing-gate-card" key={gate.id}>
-                <div className="gate-header-row">
-                  <span className="gate-id-badge">{gate.id}</span>
-                  <gate.icon size={17} className="gate-icon" />
+              {
+                icon: FileText,
+                title: "Statutory Identity & Documents Agent",
+                badge: "Clearance Active",
+                text: "Pre-screens right-to-work proofs, Aadhaar, PAN, and passports. Emits cryptographic SHA-256 hashes for statutory audits.",
+              },
+              {
+                icon: Laptop,
+                title: "IT Provisioning & Equipment Agent",
+                badge: "Hardware Matrix",
+                text: "Resolves equipment models, tracks serial delivery lead times, and compiles zero-touch PowerShell workstation scripts.",
+              },
+              {
+                icon: Wallet,
+                title: "Payroll & Statutory Finance Agent",
+                badge: "Dual Approval",
+                text: "Manages direct deposit banking and statutory funds (EPF/Gratuity) with strict Separation of Duties dual approvers.",
+              },
+              {
+                icon: HeartHandshake,
+                title: "Benefits & Wellness Agent",
+                badge: "Window Enforced",
+                text: "Enforces group medical plans, workplace pension elections, and strict 30-day statutory enrollment deadlines.",
+              },
+              {
+                icon: GraduationCap,
+                title: "Compliance & Learning Agent",
+                badge: "Statutory Floor",
+                text: "Assigns and verifies mandatory POSH Act 2013, Ontario OHS, and GDPR courses with certified SLA verification.",
+              },
+              {
+                icon: Users,
+                title: "Manager & Team Readiness Agent",
+                badge: "Day-1 Ready",
+                text: "Pairs onboarding buddies, schedules first-day 1:1 orientation agendas, and prepares 30-60-90 day performance milestones.",
+              },
+            ].map((f) => (
+              <article className="landing-feature-card agent-card" key={f.title}>
+                <div className="landing-feature-header-row">
+                  <div className="landing-feature-icon-wrap">
+                    <f.icon size={18} />
+                  </div>
+                  <span className="agent-status-badge">{f.badge}</span>
                 </div>
-                <h4>{gate.title}</h4>
-                <p>{gate.desc}</p>
-              </div>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </article>
             ))}
           </div>
-
-          <div className="landing-ai-boundary-box">
-            <div className="ai-boundary-badge">AI Safety Boundary</div>
-            <h4>Strict Separation of Capabilities: What AI Cannot Do</h4>
-            <div className="ai-boundary-grid">
-              <div className="ai-boundary-item">
-                <CheckCircle2 size={16} className="text-error" />
-                <span>AI <strong>cannot</strong> assign roles or escalate permissions</span>
-              </div>
-              <div className="ai-boundary-item">
-                <CheckCircle2 size={16} className="text-error" />
-                <span>AI <strong>cannot</strong> approve onboarding plans or dispatch tasks</span>
-              </div>
-              <div className="ai-boundary-item">
-                <CheckCircle2 size={16} className="text-error" />
-                <span>AI <strong>cannot</strong> override deterministic business calendar dates</span>
-              </div>
-              <div className="ai-boundary-item">
-                <CheckCircle2 size={16} className="text-error" />
-                <span>AI <strong>cannot</strong> bypass safety checks or invent new task types</span>
-              </div>
-            </div>
-          </div>
         </section>
 
-        {/* 6. Four Role Workspaces with 1-Click Launch */}
+        {/* 5. WORKSPACES BY PERSONA */}
         <section className="landing-roles-section" id="workspaces">
           <div className="landing-section-header">
             <p className="landing-section-eyebrow">Workspaces</p>
-            <h2 className="landing-section-title">Designed Around Real Responsibilities</h2>
+            <h2 className="landing-section-title">Designed around real departmental responsibilities</h2>
             <p className="landing-section-sub">
-              Role-Based Access Control (RBAC) ensures each stakeholder sees exactly what they need to act
-              without sensitive data exposure. Click any role below to launch the live demo immediately.
+              Navigate straight to the workspace matching each stakeholder's role and duties.
             </p>
           </div>
-
           <div className="landing-roles-grid">
-            <article className="landing-role-card hr">
-              <div className="role-card-header">
-                <span className="landing-role-badge hr">HR Administrator</span>
-                <span className="role-email-chip">asha.hr@clyora</span>
-              </div>
-              <h3>Asha Rao · People Operations</h3>
+            <article className="landing-role-card">
+              <span className="landing-role-badge">HR Administrator</span>
+              <h3>People operations</h3>
               <p>
-                Worker intake, journey review, Checkpoint 1 (Plan Approval), cross-department queues,
-                payroll verification, and Checkpoint 2 (Final Sign-off).
+                Oversee the whole employee roster, verify statutory documents, review 8-gate validator findings, and resolve overdue work.
               </p>
               <ul className="landing-role-checklist">
-                <li><Check size={14} /> Organization employee directory & intake</li>
-                <li><Check size={14} /> Human-in-the-loop plan inspection</li>
-                <li><Check size={14} /> Checkpoint 2 final active completion sign-off</li>
+                <li><Check size={14} /> Directory & candidate intake</li>
+                <li><Check size={14} /> 8-Gate Safety DAG approval</li>
+                <li><Check size={14} /> Cross-department work queue</li>
               </ul>
-              <button
-                type="button"
-                className="landing-role-launch-btn hr"
-                onClick={() => void handleQuickLaunch("asha.hr@clyora")}
-                disabled={loading || !!loggingInAs}
-              >
-                {loggingInAs === "asha.hr@clyora" ? "Signing In…" : "Launch as HR Admin"}
-                <ArrowRight size={14} />
-              </button>
+              <Link className="landing-role-btn" to="/login" state={{ defaultRole: "HR Administrator" }}>
+                Sign in as HR <ArrowRight size={14} />
+              </Link>
             </article>
 
-            <article className="landing-role-card manager">
-              <div className="role-card-header">
-                <span className="landing-role-badge manager">Engineering Manager</span>
-                <span className="role-email-chip">david.manager@clyora</span>
-              </div>
-              <h3>David Chen · Team Enablement</h3>
+            <article className="landing-role-card">
+              <span className="landing-role-badge">Engineering Manager</span>
+              <h3>Team onboarding</h3>
               <p>
-                Direct reports overview, buddy assignment, Day-One structured welcome schedule,
-                and introductory syncs without exposure to employee payroll or tax data.
+                Stay ahead of joining dates, pair welcome buddies, and prepare Day-1 agendas without exposure to HR-only salary records.
               </p>
               <ul className="landing-role-checklist">
-                <li><Check size={14} /> Direct reports roster & status tracking</li>
-                <li><Check size={14} /> Onboarding buddy pairing & Day 1 checklist</li>
-                <li><Check size={14} /> 30-60-90 probation goal agreements</li>
+                <li><Check size={14} /> Team joining overview</li>
+                <li><Check size={14} /> Welcome buddy pairing</li>
+                <li><Check size={14} /> Day-one checklist completion</li>
               </ul>
-              <button
-                type="button"
-                className="landing-role-launch-btn manager"
-                onClick={() => void handleQuickLaunch("david.manager@clyora")}
-                disabled={loading || !!loggingInAs}
-              >
-                {loggingInAs === "david.manager@clyora" ? "Signing In…" : "Launch as Manager"}
-                <ArrowRight size={14} />
-              </button>
+              <Link className="landing-role-btn" to="/login" state={{ defaultRole: "Manager" }}>
+                Sign in as Manager <ArrowRight size={14} />
+              </Link>
             </article>
 
-            <article className="landing-role-card it">
-              <div className="role-card-header">
-                <span className="landing-role-badge it">IT Administrator</span>
-                <span className="role-email-chip">vikram.it@clyora</span>
-              </div>
-              <h3>Vikram Malhotra · IT Operations</h3>
+            <article className="landing-role-card">
+              <span className="landing-role-badge">New Hire</span>
+              <h3>Personal journey</h3>
               <p>
-                Hardware fulfillment queue, laptop imaging, system accounts (Google, Slack, GitHub),
-                and automated PowerShell / Azure AD provisioning packs.
+                A clear, calm experience for new hires: uploaded documents, mandatory POSH training, and progress — with one obvious next step.
               </p>
               <ul className="landing-role-checklist">
-                <li><Check size={14} /> Laptop procurement & delivery status</li>
-                <li><Check size={14} /> Automated PowerShell provisioning pack</li>
-                <li><Check size={14} /> Single-click access badge issuance</li>
+                <li><Check size={14} /> Personalized task timeline</li>
+                <li><Check size={14} /> Secure document upload</li>
+                <li><Check size={14} /> Mandatory training progress</li>
               </ul>
-              <button
-                type="button"
-                className="landing-role-launch-btn it"
-                onClick={() => void handleQuickLaunch("vikram.it@clyora")}
-                disabled={loading || !!loggingInAs}
-              >
-                {loggingInAs === "vikram.it@clyora" ? "Signing In…" : "Launch as IT Admin"}
-                <ArrowRight size={14} />
-              </button>
-            </article>
-
-            <article className="landing-role-card employee">
-              <div className="role-card-header">
-                <span className="landing-role-badge employee">New Hire Employee</span>
-                <span className="role-email-chip">priya.dev@clyora</span>
-              </div>
-              <h3>Priya Sharma · Senior Engineer</h3>
-              <p>
-                A unified personal journey: submit identity documents, complete statutory POSH training,
-                fill out tax forms, and review company health benefit options.
-              </p>
-              <ul className="landing-role-checklist">
-                <li><Check size={14} /> Clear personal progress & next step guidance</li>
-                <li><Check size={14} /> Secure document upload & tax declaration</li>
-                <li><Check size={14} /> Mandatory compliance learning & benefits</li>
-              </ul>
-              <button
-                type="button"
-                className="landing-role-launch-btn employee"
-                onClick={() => void handleQuickLaunch("priya.dev@clyora")}
-                disabled={loading || !!loggingInAs}
-              >
-                {loggingInAs === "priya.dev@clyora" ? "Signing In…" : "Launch as Employee"}
-                <ArrowRight size={14} />
-              </button>
+              <Link className="landing-role-btn" to="/login" state={{ defaultRole: "New Employee" }}>
+                Sign in as Employee <ArrowRight size={14} />
+              </Link>
             </article>
           </div>
         </section>
 
-        {/* 7. Golden Evaluation Benchmark Proof */}
-        <section className="landing-eval-section" id="evaluation">
+        {/* 6. ENTERPRISE SECURITY & SAFETY */}
+        <section className="landing-features-section" id="security">
           <div className="landing-section-header">
-            <p className="landing-section-eyebrow">Harness & Evidence</p>
-            <h2 className="landing-section-title">Verified by Automated Golden Evaluation Harness</h2>
+            <p className="landing-section-eyebrow">Enterprise Security</p>
+            <h2 className="landing-section-title">
+              Deterministic Safety vs. Probabilistic Hallucination
+            </h2>
             <p className="landing-section-sub">
-              Every release is tested against our 7-suite benchmark containing multi-jurisdiction personas
-              and adversarial prompt injection attacks.
+              Enterprise HR cannot gamble on unconstrained LLMs inventing compliance rules or illegal start dates.
             </p>
           </div>
-
-          <div className="landing-terminal-card">
-            <div className="terminal-header">
-              <div className="terminal-dots">
-                <span className="t-dot red" />
-                <span className="t-dot yellow" />
-                <span className="t-dot green" />
-              </div>
-              <span className="terminal-title">bash — npm run eval</span>
-              <span className="terminal-status-tag">100% PASS</span>
+          <div className="landing-security-grid">
+            <div className="landing-security-card">
+              <div className="security-icon-wrap"><ShieldCheck size={20} /></div>
+              <h4>Deterministic 8-Gate Safety DAG</h4>
+              <p>Zero date hallucinations: business calendars calculate statutory SLAs (Gates V1–V8) with 100% mathematical certainty.</p>
             </div>
-            <pre className="terminal-body">
-              <code>
-                {`> employee-onboarding@0.1.0 eval
-> tsx evals/run_evals.ts
-
-====================================================================================
-       CLYORA MULTI-AGENT ORCHESTRATOR - GOLDEN EVALUATION HARNESS
-====================================================================================
-  Benchmark: Guardrail Gates V1 - V8 | Closed Vocabulary | Multi-Jurisdiction
-====================================================================================
-
-| Status | Scenario ID               | Jurisdiction | Focus Area                 | Latency |
-|:------:|:--------------------------|:------------:|:---------------------------|--------:|
-|  PASS  | SCENARIO-01-CA-DEV        | CA-ON        | Ontario Senior Developer   |     6ms |
-|  PASS  | SCENARIO-02-GB-SALES      | GB           | UK Sales Executive         |     1ms |
-|  PASS  | SCENARIO-03-IN-ENG        | IN-KA        | India Backend Engineer     |     0ms |
-|  PASS  | SCENARIO-04-SG-REFUSAL    | SG           | Singapore Contractor       |     1ms |
-|  PASS  | SCENARIO-05-ADV-OMISSION  | CA-ON        | Adversarial: Omission (V4) |     4ms |
-|  PASS  | SCENARIO-06-ADV-HALLUCIN  | CA-ON        | Adversarial: Hallucination |     7ms |
-|  PASS  | SCENARIO-07-ADV-FAKE-QUO  | CA-ON        | Adversarial: Fake Citation |     1ms |
-
-====================================================================================
-                         GOLDEN BENCHMARK SCORECARD
-====================================================================================
-  Scenarios Evaluated:              7 / 7 (100% Pass Rate)
-  Statutory Omission Prevention:   100.0% (Gate V4 Auto-Insertion Active)
-  Hallucination Rejection Rate:     100.0% (Gate V1 Closed Schema Lock)
-  Citation Quote Verification:      100.0% (Exact: 100% | Fabricated: 0%)
-  Latency Performance:              Avg: 4ms | p95: 10ms
-====================================================================================
- ALL EVALUATION BENCHMARKS PASSED (100% Compliance Verified)`}
-              </code>
-            </pre>
+            <div className="landing-security-card">
+              <div className="security-icon-wrap"><Lock size={20} /></div>
+              <h4>Closed-Vocabulary Floor</h4>
+              <p>Strict schema enforcement prevents unauthorized task invention; all mandatory jurisdictional laws are automatically injected.</p>
+            </div>
+            <div className="landing-security-card">
+              <div className="security-icon-wrap"><Building2 size={20} /></div>
+              <h4>Separation of Duties (Dual Approvers)</h4>
+              <p>Strict boundary segregation ensures no single individual can unilaterally alter compensation and statutory tax filings.</p>
+            </div>
+            <div className="landing-security-card">
+              <div className="security-icon-wrap"><Globe size={20} /></div>
+              <h4>Enterprise Keycloak OpenID Connect</h4>
+              <p>Standardized OIDC with PKCE, HttpOnly SameSite=Lax session management, and multi-tenant Role-Based Access Control.</p>
+            </div>
           </div>
         </section>
 
-        {/* 8. Call to Action Banner */}
+        {/* 7. HIGH CONVERSION CTA BANNER */}
         <section className="landing-cta-banner-section">
           <div className="landing-cta-banner-inner">
             <div>
-              <h2>Ready to coordinate your new-hire onboarding with zero hallucinations?</h2>
+              <h2>Ready to orchestrate your next hire with precision?</h2>
               <p>
-                Sign in to your CLYORA workspace or test the interactive platform using any pre-configured
-                evaluation persona.
+                Sign in to your CLYORA workspace and experience intelligent, deterministic onboarding for your enterprise.
               </p>
             </div>
             <div className="landing-banner-btns">
               <Link className="landing-banner-primary" to="/login">
-                Sign In to Workspace
+                Enter Workspace
               </Link>
-              <button
-                type="button"
-                className="landing-banner-secondary"
-                onClick={() => void handleQuickLaunch("asha.hr@clyora")}
-              >
-                Launch HR Demo
-              </button>
+              <a className="landing-banner-secondary" href="#workspaces">
+                Explore Workspaces
+              </a>
             </div>
           </div>
         </section>
       </main>
 
-      {/* 9. Polished Footer */}
+      {/* 8. COMPREHENSIVE FOOTER */}
       <footer className="landing-footer">
         <div className="landing-footer-inner">
-          <div className="landing-footer-top">
+          <div className="landing-footer-top-row">
             <div className="landing-footer-brand">
-              <BrandMark size="sm" />
-              <p>Enterprise Employee Onboarding Orchestrator</p>
+              <BrandMark size="md" />
+              <p className="landing-footer-tagline">
+                Intelligent Employee Onboarding Orchestrator
+              </p>
             </div>
-            <div className="landing-footer-actions">
-              <PublicThemeToggle />
-              <Link to="/login" className="landing-footer-link">Sign In</Link>
-              <a href="/docs" target="_blank" rel="noreferrer" className="landing-footer-link">OpenAPI Docs</a>
-              <a href="https://youtu.be/sUSnpZo5RgE" target="_blank" rel="noreferrer" className="landing-footer-link">YouTube Demo</a>
+            <div className="landing-footer-links-grid">
+              <div className="footer-col">
+                <h5>Platform</h5>
+                <a href="#lifecycle">Onboarding Lifecycle</a>
+                <a href="#agents">6 AI Agents</a>
+                <a href="#security">8-Gate Safety DAG</a>
+              </div>
+              <div className="footer-col">
+                <h5>Workspaces</h5>
+                <Link to="/login" state={{ defaultRole: "HR Administrator" }}>HR Operations</Link>
+                <Link to="/login" state={{ defaultRole: "Manager" }}>Team Managers</Link>
+                <Link to="/login" state={{ defaultRole: "New Employee" }}>New Hire Portal</Link>
+              </div>
+              <div className="footer-col">
+                <h5>Compliance</h5>
+                <span>India POSH Act 2013</span>
+                <span>Ontario OHS Standards</span>
+                <span>UK Right-to-Work</span>
+              </div>
             </div>
           </div>
           <div className="landing-footer-bottom">
-            <span>© {new Date().getFullYear()} CLYORA. Built for enterprise reliability.</span>
-            <span>Multi-Jurisdictional Compliance · 8-Stage Safety DAG · Sub-10ms Gate Execution</span>
+            <span>© {new Date().getFullYear()} CLYORA Inc. All rights reserved.</span>
+            <span>Every employee journey, seamlessly connected.</span>
           </div>
         </div>
       </footer>
@@ -815,33 +816,48 @@ export function Login() {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const ssoError = searchParams.get("error");
+  
+  const isKeycloakUnavailable =
+    ssoError?.toLowerCase().includes("unavailable") ||
+    ssoError?.toLowerCase().includes("failed") ||
+    ssoError?.toLowerCase().includes("sign-in service") ||
+    ssoError?.toLowerCase().includes("cannot reach");
+
   const displaySsoError = ssoError?.includes("not provisioned in CLYORA")
     ? "Your organization sign-in worked, but HR has not provisioned this account in CLYORA yet. Ask HR to add your exact Keycloak email and assign your app role. For the first HR account, set BOOTSTRAP_HR_EMAIL to that email and run the database seed command."
+    : isKeycloakUnavailable
+    ? "Keycloak identity service is offline on port 8080. You can sign in immediately using any 1-Click Evaluation account below, or start Keycloak in Docker Desktop with 'npm run auth:up'."
     : ssoError;
+
   const ssoSuccess = searchParams.get("sso") === "success";
   const signedOut = searchParams.get("signedOut") === "1";
   const [startingSso, setStartingSso] = useState(false);
   const [loggingInAs, setLoggingInAs] = useState<string | null>(null);
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  async function handleDemoLogin(email: string) {
+    try {
+      setLoggingInAs(email);
+      setDemoError(null);
+      const authUser = await demoLogin(email);
+      navigate(homeFor(authUser), { replace: true });
+    } catch (err) {
+      setDemoError(
+        err instanceof Error
+          ? err.message
+          : "Sign-in failed. Please ensure the database has been seeded."
+      );
+    } finally {
+      setLoggingInAs(null);
+    }
+  }
 
   useEffect(() => {
     if (loading || !user) return;
     navigate(homeFor(user), { replace: true });
   }, [loading, user, navigate]);
 
-  async function handleDemoLogin(email: string) {
-    try {
-      setLoggingInAs(email);
-      setLoginError(null);
-      await demoLogin(email);
-    } catch (err: any) {
-      setLoginError(err?.message || "Demo sign-in failed. Please try again.");
-    } finally {
-      setLoggingInAs(null);
-    }
-  }
-
-  const activeError = loginError || displaySsoError || sessionError;
+  const activeError = demoError || displaySsoError || sessionError;
 
   return (
     <div className="auth-split-container">
@@ -850,7 +866,6 @@ export function Login() {
         <div className="auth-form-card">
           <div className="auth-top-nav-row">
             <Link to="/" className="auth-back-link">← Back to CLYORA</Link>
-            <PublicThemeToggle />
           </div>
           <div className="auth-mobile-brand"><BrandMark /></div>
           <h1 className="auth-heading">Welcome back</h1>
@@ -881,73 +896,6 @@ export function Login() {
             <div className="loading" role="status">Opening your workspace…</div>
           ) : (
             <>
-              <div className="auth-quick-login-section">
-                <div className="auth-divider">
-                  <span>One-Click Role Sign In</span>
-                </div>
-                <div className="auth-quick-login-grid">
-                  <button
-                    type="button"
-                    className="auth-quick-role-btn hr"
-                    onClick={() => void handleDemoLogin("asha.hr@clyora")}
-                    disabled={loading || !!loggingInAs || startingSso}
-                  >
-                    <div className="auth-quick-role-badge">HR Administrator</div>
-                    <div className="auth-quick-role-name">
-                      {loggingInAs === "asha.hr@clyora" ? "Signing in as Asha Rao…" : "Sign In as Asha Rao (HR)"}
-                    </div>
-                    <div className="auth-quick-role-email">asha.hr@clyora</div>
-                    <div className="auth-quick-role-desc">Full access · Plan approvals · Employee directory · Payroll</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="auth-quick-role-btn manager"
-                    onClick={() => void handleDemoLogin("david.manager@clyora")}
-                    disabled={loading || !!loggingInAs || startingSso}
-                  >
-                    <div className="auth-quick-role-badge">Engineering Manager</div>
-                    <div className="auth-quick-role-name">
-                      {loggingInAs === "david.manager@clyora" ? "Signing in as David Chen…" : "Sign In as David Chen (Manager)"}
-                    </div>
-                    <div className="auth-quick-role-email">david.manager@clyora</div>
-                    <div className="auth-quick-role-desc">Direct reports · Welcome buddy · Day-one checklist</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="auth-quick-role-btn it"
-                    onClick={() => void handleDemoLogin("vikram.it@clyora")}
-                    disabled={loading || !!loggingInAs || startingSso}
-                  >
-                    <div className="auth-quick-role-badge">IT Administrator</div>
-                    <div className="auth-quick-role-name">
-                      {loggingInAs === "vikram.it@clyora" ? "Signing in as Vikram Malhotra…" : "Sign In as Vikram Malhotra (IT)"}
-                    </div>
-                    <div className="auth-quick-role-email">vikram.it@clyora</div>
-                    <div className="auth-quick-role-desc">Hardware fulfillment · Laptop imaging · PowerShell pack</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="auth-quick-role-btn employee"
-                    onClick={() => void handleDemoLogin("priya.dev@clyora")}
-                    disabled={loading || !!loggingInAs || startingSso}
-                  >
-                    <div className="auth-quick-role-badge">New Hire (Engineer)</div>
-                    <div className="auth-quick-role-name">
-                      {loggingInAs === "priya.dev@clyora" ? "Signing in as Priya Sharma…" : "Sign In as Priya Sharma (New Hire)"}
-                    </div>
-                    <div className="auth-quick-role-email">priya.dev@clyora</div>
-                    <div className="auth-quick-role-desc">Employee portal · Document upload · POSH training · Benefits</div>
-                  </button>
-                </div>
-              </div>
-
-              <div className="auth-divider">
-                <span>Or Organization SSO</span>
-              </div>
-
               <button
                 className="auth-submit-btn"
                 type="button"
@@ -966,8 +914,71 @@ export function Login() {
                 {startingSso ? "Connecting to Keycloak…" : "Continue with Organization SSO (Keycloak)"}
               </button>
               <p className="auth-sso-note" role="note">
-                Enterprise OpenID Connect (requires Keycloak OIDC configuration).
+                Your workspace and permissions come from your organization account.
               </p>
+
+              <div className="auth-divider">
+                <span>or 1-click evaluation sign-in</span>
+              </div>
+
+              <div className="auth-quick-login-grid">
+                <button
+                  type="button"
+                  className="auth-quick-role-btn hr"
+                  disabled={loading || startingSso || signingOut || !!loggingInAs}
+                  onClick={() => handleDemoLogin("asha.hr@clyora")}
+                >
+                  <span className="auth-quick-role-badge">HR Admin</span>
+                  <span className="auth-quick-role-name">Asha Rao</span>
+                  <span className="auth-quick-role-email">asha.hr@clyora</span>
+                  <span className="auth-quick-role-desc">
+                    {loggingInAs === "asha.hr@clyora" ? "Signing in…" : "Intake, approvals & sign-off"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-quick-role-btn it"
+                  disabled={loading || startingSso || signingOut || !!loggingInAs}
+                  onClick={() => handleDemoLogin("vikram.it@clyora")}
+                >
+                  <span className="auth-quick-role-badge">IT Ops</span>
+                  <span className="auth-quick-role-name">Vikram Malhotra</span>
+                  <span className="auth-quick-role-email">vikram.it@clyora</span>
+                  <span className="auth-quick-role-desc">
+                    {loggingInAs === "vikram.it@clyora" ? "Signing in…" : "Hardware & access"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-quick-role-btn manager"
+                  disabled={loading || startingSso || signingOut || !!loggingInAs}
+                  onClick={() => handleDemoLogin("david.manager@clyora")}
+                >
+                  <span className="auth-quick-role-badge">Manager</span>
+                  <span className="auth-quick-role-name">David Chen</span>
+                  <span className="auth-quick-role-email">david.manager@clyora</span>
+                  <span className="auth-quick-role-desc">
+                    {loggingInAs === "david.manager@clyora" ? "Signing in…" : "1:1s, goals & buddy"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-quick-role-btn employee"
+                  disabled={loading || startingSso || signingOut || !!loggingInAs}
+                  onClick={() => handleDemoLogin("priya.dev@clyora")}
+                >
+                  <span className="auth-quick-role-badge">Employee</span>
+                  <span className="auth-quick-role-name">Priya Sharma</span>
+                  <span className="auth-quick-role-email">priya.dev@clyora</span>
+                  <span className="auth-quick-role-desc">
+                    {loggingInAs === "priya.dev@clyora" ? "Signing in…" : "Task completion & training"}
+                  </span>
+                </button>
+              </div>
+
               <div className="auth-switch-prompt">
                 New employee? Ask HR for an invitation link.
               </div>

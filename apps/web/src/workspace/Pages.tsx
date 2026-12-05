@@ -18,12 +18,13 @@ import {
   ShieldCheck,
   MapPin,
   Calendar,
-  Sparkles,
   CheckCircle2,
   Pencil,
   X,
   AlertCircle,
   Workflow,
+  Building2,
+  Check,
 } from "lucide-react";
 import {
   CreateEmployeeRequestSchema,
@@ -53,7 +54,8 @@ export function Dashboard() {
   const plans = useQuery({
     queryKey: ["plans", "overview"],
     queryFn: () => api.plans.list({ pageSize: 100 }),
-    refetchInterval: 5000,
+    enabled: can(user, "plan.read"),
+    refetchInterval: can(user, "plan.read") ? 5000 : false,
   });
   const people = useQuery({
     queryKey: ["people", "count"],
@@ -104,10 +106,11 @@ export function Dashboard() {
       />
       <div className="overview-banner">
         <div>
-          <span className="eyebrow">
+          <span className="overview-banner-pill">
+            <Building2 size={13} color="#2563eb" />
             {w === "employee"
-              ? "YOUR ONBOARDING JOURNEY"
-              : "CLYORA · INTELLIGENT EMPLOYEE ONBOARDING"}
+              ? "Your Onboarding Journey"
+              : "CLYORA · Intelligent Employee Onboarding"}
           </span>
           <h2>
             {w === "employee"
@@ -165,18 +168,18 @@ export function Dashboard() {
                 ? review.length
                 : w === "manager"
                   ? directReports.length
-                : !can(user, "employee.read")
-                  ? "—"
-                  : people.isError
-                  ? "Unavailable"
-                  : (people.data?.meta.totalItems ?? "—")
+                  : !can(user, "employee.read")
+                    ? "—"
+                    : people.isError
+                      ? "Unavailable"
+                      : (people.data?.meta.totalItems ?? "—")
             }
             detail={
               w === "hr"
                 ? "Draft and pending approval plans"
                 : w === "manager"
                   ? "Employees reporting to you"
-                : "Based on your account permissions"
+                  : "Based on your account permissions"
             }
           />
         </div>
@@ -206,57 +209,57 @@ export function Dashboard() {
             <div className="quick-actions">
               {(w === "hr"
                 ? [
+                  [
+                    "approvals",
+                    "Review proposed plans",
+                    "Approve the next steps with confidence",
+                  ],
+                  [
+                    "employees",
+                    "Prepare a new hire",
+                    "Keep employee profiles up to date",
+                  ],
+                  [
+                    "documents",
+                    "Check submitted documents",
+                    "Move verification forward",
+                  ],
+                ]
+                : w === "manager"
+                  ? [
                     [
-                      "approvals",
-                      "Review proposed plans",
-                      "Approve the next steps with confidence",
+                      "tasks",
+                      "Prepare a warm welcome",
+                      "Manage your team setup tasks",
                     ],
                     [
-                      "employees",
-                      "Prepare a new hire",
-                      "Keep employee profiles up to date",
+                      "team",
+                      "Meet your new teammates",
+                      "View the people in your scope",
+                    ],
+                    [
+                      "onboarding",
+                      "Review team progress",
+                      "Understand what is blocking day one",
+                    ],
+                  ]
+                  : [
+                    [
+                      "tasks",
+                      "See your next steps",
+                      "Review what needs your attention",
                     ],
                     [
                       "documents",
-                      "Check submitted documents",
-                      "Move verification forward",
+                      "Prepare your documents",
+                      "Check outstanding requests",
+                    ],
+                    [
+                      "training",
+                      "Make time to learn",
+                      "Explore your assigned courses",
                     ],
                   ]
-                : w === "manager"
-                  ? [
-                      [
-                        "tasks",
-                        "Prepare a warm welcome",
-                        "Manage your team setup tasks",
-                      ],
-                      [
-                        "team",
-                        "Meet your new teammates",
-                        "View the people in your scope",
-                      ],
-                      [
-                        "onboarding",
-                        "Review team progress",
-                        "Understand what is blocking day one",
-                      ],
-                    ]
-                  : [
-                      [
-                        "tasks",
-                        "See your next steps",
-                        "Review what needs your attention",
-                      ],
-                      [
-                        "documents",
-                        "Prepare your documents",
-                        "Check outstanding requests",
-                      ],
-                      [
-                        "training",
-                        "Make time to learn",
-                        "Explore your assigned courses",
-                      ],
-                    ]
               ).map(([path, title, subtitle], i) => (
                 <Link key={path} to={`/${w}/${path}`}>
                   <span className="action-number">0{i + 1}</span>
@@ -816,13 +819,14 @@ export function EmployeeDetails({ self = false }: { self?: boolean }) {
   const [job, setJob] = useState("");
   const [baseline, setBaseline] = useState(false);
   const [reason, setReason] = useState("");
+  const [showRegenerateModal, setShowRegenerateModal] = useState(false);
   const cache = useQueryClient();
   const navigate = useNavigate();
   const w = workspaceFor(user!);
   const generate = useMutation({
-    mutationFn: () =>
+    mutationFn: (overrideBaseline?: boolean) =>
       api.plans.generate(id!, {
-        forceBaseline: baseline,
+        forceBaseline: overrideBaseline !== undefined ? overrideBaseline : baseline,
         regenerate: !!(q.data?.activePlanId || q.data?.latestPlanId),
       }),
     onSuccess: (r) => setJob(r.jobId),
@@ -854,10 +858,17 @@ export function EmployeeDetails({ self = false }: { self?: boolean }) {
     void cache.invalidateQueries({ queryKey: ["people"] });
     void cache.invalidateQueries({ queryKey: ["plans"] });
     void cache.invalidateQueries({ queryKey: ["work-queue-plans"] });
-    setJob("");
   }, [cache, id, state.data?.status]);
   const journeyPlanId = q.data?.activePlanId ?? q.data?.latestPlanId ?? null;
   const planJobActive = !!job && !["SUCCEEDED", "FAILED"].includes(state.data?.status ?? "");
+  const handlePlanAction = () => {
+    if (generate.isPending || planJobActive) return;
+    if (journeyPlanId) {
+      setShowRegenerateModal(true);
+    } else {
+      generate.mutate();
+    }
+  };
   const journeyPlan = useQuery({
     queryKey: ["plan", journeyPlanId],
     queryFn: () => api.plans.get(journeyPlanId!),
@@ -1022,7 +1033,7 @@ export function EmployeeDetails({ self = false }: { self?: boolean }) {
                         return (
                           <li key={step.label} aria-current={isCurrent ? "step" : undefined} style={{ display: "flex", alignItems: "center", gap: 7, color: step.done ? "#15803d" : isCurrent ? "var(--primary)" : "var(--muted)", fontSize: 12, fontWeight: isCurrent ? 700 : 600 }}>
                             <span aria-hidden="true" style={{ width: 20, height: 20, display: "inline-grid", placeItems: "center", flex: "0 0 20px", borderRadius: "50%", border: `1px solid ${step.done ? "#86efac" : isCurrent ? "var(--primary)" : "var(--border)"}`, background: step.done ? "#f0fdf4" : "white" }}>
-                              {step.done ? "✓" : index + 1}
+                              {step.done ? <Check size={12} strokeWidth={2.5} /> : index + 1}
                             </span>
                             {step.label}
                           </li>
@@ -1030,114 +1041,235 @@ export function EmployeeDetails({ self = false }: { self?: boolean }) {
                       })}
                     </ol>
                   </section>
-                  {displayedPlanId ? (
-                    <div className="active-plan-card">
-                      <div className="active-plan-header">
-                        <span className="badge active">
-                          {journeyStatus === "COMPLETED"
-                            ? "Onboarding completed"
-                            : "Onboarding plan available"}
-                        </span>
-                      </div>
-                      <p style={{ margin: "4px 0 10px", fontSize: "13px", color: "var(--muted)" }}>
-                        {journeyStatus === "COMPLETED"
-                          ? "HR has completed final sign-off. The employee journey is complete."
-                          : `Current stage: ${human(journeyStatus ?? "DRAFT")}. Plan tasks and progress are available.`}
-                      </p>
-                      <Link
-                        className="button primary"
-                        to={`/${w}/${w === "hr" ? "plans" : "onboarding"}/${displayedPlanId}`}
-                        style={{ alignSelf: "flex-start" }}
-                      >
-                        {journeyStatus === "COMPLETED"
-                          ? "View completed journey"
-                          : "Open onboarding plan"} <ArrowRight size={16} />
-                      </Link>
-                    </div>
-                  ) : (
-                    <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: "13px" }}>
-                      No active plan has been generated yet.
-                    </p>
-                  )}
-                  {can(user, "plan.generate") && (
-                    <div className="generate-plan-section">
-                      {e.latestPlanStatus === "IN_PROGRESS" || e.latestPlanStatus === "COMPLETED" ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                          <span style={{ fontSize: "13px", color: "var(--muted)" }}>
-                            Onboarding plan is actively in progress. Workflows have been dispatched across departments.
-                          </span>
-                          <Link
-                            className="button primary"
-                            to={`/${w}/plans/${e.activePlanId}`}
-                            style={{ alignSelf: "flex-start", gap: "6px" }}
-                          >
-                            <Workflow size={15} /> View Active Onboarding Plan
-                          </Link>
+                  <div className="plan-hub-card">
+                    <div className="plan-hub-header">
+                      <div className="plan-hub-title-group">
+                        <div className="plan-hub-icon">
+                          <Workflow size={20} />
                         </div>
-                      ) : (
-                        <>
-                          <h4 className="section-title">
-                            {e.activePlanId ? "Regenerate onboarding plan" : "Generate onboarding plan"}
-                          </h4>
-                          <p style={{ margin: "2px 0 8px", color: "var(--muted)", fontSize: "13px" }}>
-                            Synthesizes role-based tasks, compliance dependencies, and jurisdiction statutory rules.
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <h4 className="plan-hub-title">
+                              {displayedPlanId ? "Onboarding Journey Plan" : "Generate Onboarding Plan"}
+                            </h4>
+                            {displayedPlanId && (
+                              <span className={`badge ${journeyStatus === "COMPLETED" ? "success" : "active"}`}>
+                                {journeyStatus === "COMPLETED" ? "Completed" : human(journeyStatus ?? "DRAFT")}
+                              </span>
+                            )}
+                          </div>
+                          <p className="plan-hub-subtitle">
+                            {displayedPlanId
+                              ? (journeyStatus === "COMPLETED"
+                                  ? "HR has completed final sign-off. The employee journey is complete."
+                                  : `Current stage: ${human(journeyStatus ?? "DRAFT")}. 8-Gate Safety DAG and departmental tasks are active.`)
+                              : "Synthesizes role-based equipment, statutory compliance policies (POSH, EPF, Labor Rules), and 8-Gate DAG."}
                           </p>
-                          <label className="checkbox-label" style={{ margin: "6px 0 12px" }}>
+                        </div>
+                      </div>
+
+                      {displayedPlanId && totalJourneyTasks > 0 && (
+                        <div className="plan-hub-meta-pill">
+                          <CheckCircle2 size={13} />
+                          <span>{completedJourneyTasks} of {totalJourneyTasks} tasks completed ({journeyPercent}%)</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {displayedPlanId ? (
+                      <div className="plan-hub-actions">
+                        <Link
+                          className="button primary plan-hub-btn-primary"
+                          to={`/${w}/${w === "hr" ? "plans" : "onboarding"}/${displayedPlanId}`}
+                        >
+                          <Pencil size={15} />
+                          {journeyStatus === "COMPLETED" ? "View Completed Plan" : "Open & Edit Plan"}
+                          <ArrowRight size={15} />
+                        </Link>
+
+                        {can(user, "plan.generate") && journeyStatus !== "COMPLETED" && (
+                          <button
+                            type="button"
+                            className="button secondary plan-hub-btn-secondary"
+                            disabled={generate.isPending || planJobActive}
+                            onClick={handlePlanAction}
+                            title="Regenerate plan with 6-agent AI or edit tasks"
+                          >
+                            <RefreshCw size={14} className={generate.isPending || planJobActive ? "animate-spin" : ""} />
+                            {generate.isPending
+                              ? "Starting…"
+                              : planJobActive
+                                ? "Synthesis in progress…"
+                                : "Regenerate Plan…"}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      can(user, "plan.generate") && (
+                        <div className="plan-hub-actions-empty">
+                          <label className="checkbox-label" style={{ margin: "4px 0 8px" }}>
                             <input
                               type="checkbox"
                               checked={baseline}
                               onChange={(e) => setBaseline(e.target.checked)}
                             />
-                            <span>Use policy templates only (skip AI)</span>
+                            <span>Use statutory policy templates only (skip AI)</span>
                           </label>
                           <button
-                            className={`button ${e.activePlanId ? "secondary" : "primary"}`}
+                            type="button"
+                            className="button primary"
                             disabled={generate.isPending || planJobActive}
-                            onClick={() => generate.mutate()}
-                            style={{ alignSelf: "flex-start" }}
+                            onClick={handlePlanAction}
+                            style={{ alignSelf: "flex-start", gap: "8px" }}
                           >
+                            <Workflow size={16} />
                             {generate.isPending
-                              ? "Starting…"
+                              ? "Starting synthesis…"
                               : planJobActive
                                 ? "Generating plan…"
-                                : state.data?.status === "FAILED"
-                                  ? "Try plan generation again"
-                                  : e.activePlanId
-                                    ? "Regenerate onboarding plan"
-                                    : "Generate onboarding plan"}
+                                : "Generate Onboarding Plan"}
                           </button>
-                          <Feedback error={generate.error} />
+                        </div>
+                      )
+                    )}
+                    <Feedback error={generate.error} />
+                  </div>
+
+                  {job && (
+                    <div className="plan-throbber-card" role="status" aria-live="polite">
+                      {state.data?.status === "SUCCEEDED" ? (
+                        <div className="plan-throbber-success-container">
+                          <div className="plan-throbber-success-header">
+                            <div className="plan-throbber-success-badge">
+                              <CheckCircle2 size={24} />
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <h4 style={{ margin: "0 0 4px", color: "#4ade80", fontSize: "16px", fontWeight: 700 }}>
+                                Plan Synthesized Successfully!
+                              </h4>
+                              <p style={{ margin: 0, color: "#cbd5e1", fontSize: "13px" }}>
+                                Deterministic 8-Gate Safety DAG compiled. Multi-agent tasks distributed across HR, IT & Manager.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              className="plan-throbber-dismiss-btn"
+                              onClick={() => setJob("")}
+                              aria-label="Dismiss message"
+                              title="Dismiss"
+                            >
+                              <X size={18} />
+                            </button>
+                          </div>
+                          <div style={{ marginTop: "16px", display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              className="button primary"
+                              onClick={() => {
+                                const targetId = state.data?.resultUrl?.split("/").pop() || displayedPlanId;
+                                setJob("");
+                                if (targetId) {
+                                  navigate(`/${w}/${w === "hr" ? "plans" : "onboarding"}/${targetId}`);
+                                }
+                              }}
+                              style={{ gap: "6px" }}
+                            >
+                              <Workflow size={15} /> View & Edit Generated Plan <ArrowRight size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="button secondary"
+                              onClick={() => setJob("")}
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="plan-throbber-header">
+                            <div className="orbital-throbber" aria-hidden="true">
+                              <div className="orbital-throbber-ring" />
+                              <div className="orbital-throbber-ring" />
+                              <div className="orbital-throbber-ring" />
+                              <div className="orbital-throbber-core" />
+                            </div>
+                            <div className="plan-throbber-titles">
+                              <h4>
+                                {state.data?.status === "FAILED"
+                                  ? "Synthesis Encountered an Issue"
+                                  : "Autonomous Policy Engine Synthesizing Plan…"}
+                              </h4>
+                              <p>
+                                {state.data?.status === "FAILED"
+                                  ? (state.data?.error || "Plan generation paused. Retry with statutory templates.")
+                                  : (state.data?.error ?? human(state.data?.stage ?? "Evaluating Statutory Policies & Dependencies"))}
+                              </p>
+                            </div>
+                            {state.data?.status === "FAILED" && (
+                              <button
+                                type="button"
+                                className="plan-throbber-dismiss-btn"
+                                onClick={() => setJob("")}
+                                aria-label="Dismiss message"
+                              >
+                                <X size={18} />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="plan-throbber-progress-bar">
+                            <div
+                              className="plan-throbber-progress-fill"
+                              style={{
+                                width: `${Math.max(state.data?.progressPercent ?? 20, 22)}%`,
+                              }}
+                            />
+                          </div>
+
+                          <div className="plan-throbber-stages">
+                            {[
+                              { stage: "policy", label: "Jurisdictional Statutory RAG (POSH Act 2013, EPF Act, Karnataka Labor Rules)", pct: 25 },
+                              { stage: "hierarchy", label: "Manager & Departmental Equipment Matrix Resolution", pct: 50 },
+                              { stage: "dag", label: "Deterministic 8-Gate Safety DAG Constraint Verification", pct: 75 },
+                              { stage: "dispatch", label: "Multi-Department Task & Audit Hash Distribution", pct: 100 },
+                            ].map((st) => {
+                              const currentPct = state.data?.progressPercent ?? 20;
+                              const isDone = currentPct >= st.pct;
+                              const isActive = !isDone && currentPct >= st.pct - 25;
+                              return (
+                                <div
+                                  key={st.stage}
+                                  className={`plan-stage-item ${isDone ? "completed" : isActive ? "active" : ""}`}
+                                >
+                                  <span className="plan-stage-dot" />
+                                  <span>{st.label}</span>
+                                  {isActive && <small style={{ fontSize: "11px", color: "var(--primary)", marginLeft: "4px" }}>(processing…)</small>}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {state.data?.status === "FAILED" && (
+                            <div style={{ marginTop: "14px" }}>
+                              <p style={{ margin: "0 0 10px", fontSize: "12px", color: "#f87171" }}>
+                                Tip: You can check <strong>"Use policy templates only (skip AI)"</strong> to generate the statutory plan instantly without waiting for external AI.
+                              </p>
+                              <button
+                                type="button"
+                                className="button secondary"
+                                onClick={() => {
+                                  setBaseline(true);
+                                  setJob("");
+                                  generate.mutate(true);
+                                }}
+                              >
+                                Retry with Policy Templates
+                              </button>
+                            </div>
+                          )}
                         </>
                       )}
-                    </div>
-                  )}
-                  {job && (
-                    <div className={`notice ${state.data?.status === "FAILED" ? "danger" : ""}`} style={{ marginTop: "14px" }}>
-                      <QueryState query={state}>
-                        <strong>{human(state.data?.status)}</strong>
-                        <p style={{ margin: "4px 0" }}>{state.data?.error ?? human(state.data?.stage)}</p>
-                        {state.data?.status === "FAILED" && (
-                          <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#b91c1c" }}>
-                            Tip: You can check <strong>"Use policy templates only (skip AI)"</strong> above to generate the statutory plan instantly without waiting for external AI.
-                          </p>
-                        )}
-                        <progress
-                          max={100}
-                          value={state.data?.progressPercent ?? 0}
-                        />
-                        {state.data?.resultUrl && (
-                          <button
-                            className="button secondary"
-                            onClick={() =>
-                              navigate(
-                                `/${w}/${w === "hr" ? "plans" : "onboarding"}/${state.data!.resultUrl!.split("/").pop()}`,
-                              )
-                            }
-                          >
-                            View generated plan
-                          </button>
-                        )}
-                      </QueryState>
                     </div>
                   )}
                 </div>
@@ -1188,6 +1320,149 @@ export function EmployeeDetails({ self = false }: { self?: boolean }) {
           </div>
         )}
       </QueryState>
+
+      {showRegenerateModal && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowRegenerateModal(false);
+          }}
+        >
+          <div className="modal-card plan-decision-modal">
+            <div className="modal-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div
+                  className="modal-header-icon"
+                  style={{
+                    background: "rgba(59, 130, 246, 0.15)",
+                    borderColor: "rgba(59, 130, 246, 0.3)",
+                    color: "var(--primary)",
+                  }}
+                >
+                  <Workflow size={20} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "var(--ink)" }}>
+                    Onboarding Plan Already Exists
+                  </h3>
+                  <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
+                    This employee already has an active plan (Stage: {human(journeyStatus ?? "DRAFT")}).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowRegenerateModal(false)}
+                aria-label="Close dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="plan-decision-body" style={{ padding: "16px 20px" }}>
+              <p style={{ fontSize: "13.5px", color: "var(--ink)", margin: "0 0 16px", lineHeight: "1.5" }}>
+                Would you like to <strong>edit & customize</strong> the existing onboarding plan, or <strong>re-synthesize</strong> a brand new plan with the 6-agent AI engine?
+              </p>
+
+              <div className="plan-decision-cards">
+                {/* Option 1: Edit Existing Plan (Recommended) */}
+                <div
+                  className="plan-decision-card highlight"
+                  onClick={() => {
+                    setShowRegenerateModal(false);
+                    navigate(`/${w}/${w === "hr" ? "plans" : "onboarding"}/${displayedPlanId}`);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      setShowRegenerateModal(false);
+                      navigate(`/${w}/${w === "hr" ? "plans" : "onboarding"}/${displayedPlanId}`);
+                    }
+                  }}
+                >
+                  <div className="plan-decision-card-icon edit-icon">
+                    <Pencil size={20} />
+                  </div>
+                  <div className="plan-decision-card-info">
+                    <div className="plan-decision-card-title">
+                      Edit Existing Plan
+                      <span className="badge success" style={{ fontSize: "11px", padding: "2px 6px" }}>Recommended</span>
+                    </div>
+                    <p className="plan-decision-card-desc">
+                      Modify individual tasks, customize due dates, reassign owners across departments, or add new checklist items without losing current progress.
+                    </p>
+                    <div className="plan-decision-card-action">
+                      <span>Open Plan Editor</span>
+                      <ArrowRight size={14} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Option 2: Re-Synthesize Plan with AI */}
+                <div
+                  className="plan-decision-card"
+                  onClick={() => {
+                    setShowRegenerateModal(false);
+                    generate.mutate();
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      setShowRegenerateModal(false);
+                      generate.mutate();
+                    }
+                  }}
+                >
+                  <div className="plan-decision-card-icon regen-icon">
+                    <RefreshCw size={20} />
+                  </div>
+                  <div className="plan-decision-card-info">
+                    <div className="plan-decision-card-title">
+                      Re-Synthesize with 6-Agent AI
+                    </div>
+                    <p className="plan-decision-card-desc">
+                      Re-evaluate statutory policies (POSH, EPF, Karnataka Labor Rules) and compile a fresh 8-Gate Safety DAG. This creates a fresh draft proposal.
+                    </p>
+                    <div
+                      className="checkbox-wrapper"
+                      style={{ marginTop: "10px" }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <label className="checkbox-label" style={{ fontSize: "12px", margin: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={baseline}
+                          onChange={(e) => setBaseline(e.target.checked)}
+                        />
+                        <span>Use statutory policy templates only (skip AI LLM)</span>
+                      </label>
+                    </div>
+                    <div className="plan-decision-card-action" style={{ marginTop: "10px", color: "#4f46e5" }}>
+                      <span>Re-Synthesize Plan Proposal</span>
+                      <RefreshCw size={14} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-actions" style={{ padding: "12px 20px 18px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setShowRegenerateModal(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -1206,8 +1481,8 @@ export function Plans({ approvals = false }: { approvals?: boolean }) {
   });
   const rows = approvals
     ? q.data?.items.filter((p) =>
-        ["DRAFT", "AWAITING_APPROVAL", "AWAITING_COMPLETION_APPROVAL"].includes(p.status),
-      )
+      ["DRAFT", "AWAITING_APPROVAL", "AWAITING_COMPLETION_APPROVAL"].includes(p.status),
+    )
     : q.data?.items;
   return (
     <>
@@ -1789,7 +2064,7 @@ export function PlanDetails() {
 
   const presets = [
     {
-      label: "🪪 Access Badge",
+      label: "Access Badge",
       title: "Complete Security Badge Request & Photo Upload",
       description: "Submit photograph and facility registration for physical office badge access.",
       service: "DOCUMENTS",
@@ -1797,7 +2072,7 @@ export function PlanDetails() {
       authorityClass: "ROUTINE" as const,
     },
     {
-      label: "📝 Physical NDA",
+      label: "Physical NDA",
       title: "Sign Physical Confidentiality & IP Assignment Deed",
       description: "Execute bilateral wet-ink copy of the intellectual property assignment and confidentiality deed.",
       service: "DOCUMENTS",
@@ -1805,7 +2080,7 @@ export function PlanDetails() {
       authorityClass: "LEGAL" as const,
     },
     {
-      label: "💻 Dev Sandbox",
+      label: "Dev Sandbox",
       title: "Generate AWS / Cloud Sandbox Keys & SSH Certificates",
       description: "Provision developer sandbox credentials, multi-factor hardware security key, and SSH jump-box profile.",
       service: "EQUIPMENT",
@@ -1813,7 +2088,7 @@ export function PlanDetails() {
       authorityClass: "ROUTINE" as const,
     },
     {
-      label: "👥 Executive 1:1",
+      label: "Executive 1:1",
       title: "Schedule 30-Minute Executive Welcome & Orientation",
       description: "Book initial introductory 1:1 discovery meeting with Vice President / Engineering Director.",
       service: "MANAGER",
@@ -1821,7 +2096,7 @@ export function PlanDetails() {
       authorityClass: "ROUTINE" as const,
     },
     {
-      label: "💳 Corporate Card",
+      label: "Corporate Card",
       title: "Submit Corporate Expense Card Application",
       description: "Complete corporate credit card application and link flight/hotel booking profile.",
       service: "PAYROLL",
@@ -1925,20 +2200,20 @@ export function PlanDetails() {
                     {p.jurisdictionCode === "IN-KA"
                       ? "Karnataka, India (IN-KA)"
                       : p.jurisdictionCode === "CA-ON"
-                      ? "Ontario, Canada (CA-ON)"
-                      : p.jurisdictionCode}
+                        ? "Ontario, Canada (CA-ON)"
+                        : p.jurisdictionCode}
                   </span>
                   <span className="plan-meta-pill">
                     <Calendar size={13} style={{ color: "#64748b" }} />
                     First day: {date(p.startDate)}
                   </span>
                   <span className="plan-meta-pill">
-                    <Sparkles size={13} />
+                    <Workflow size={13} />
                     {p.generationMode === "BASELINE_FALLBACK"
                       ? "Policy-template plan"
                       : p.generationMode === "LLM_GROUNDED"
-                      ? "AI-assisted draft"
-                      : human(p.generationMode)}
+                        ? "AI-assisted draft"
+                        : human(p.generationMode)}
                   </span>
                 </div>
               </div>
@@ -1978,7 +2253,7 @@ export function PlanDetails() {
               >
                 <AlertCircle size={18} color="#d97706" />
                 <span style={{ fontSize: "13.5px" }}>
-                  <strong>Plan in Draft / Revision:</strong> This plan has not been dispatched yet. You can customize task titles and due dates, reassign owners, or click <strong>➕ Add Custom Task</strong> before approving & dispatching.
+                  <strong>Plan in Draft / Revision:</strong> This plan has not been dispatched yet. You can customize task titles and due dates, reassign owners, or click <strong>Add Custom Task</strong> before approving & dispatching.
                 </span>
               </div>
             )}
@@ -2174,7 +2449,7 @@ export function PlanDetails() {
                           onClick={() => reviewAll.mutate()}
                           style={{ whiteSpace: "nowrap", flexShrink: 0 }}
                         >
-                          {reviewAll.isPending ? "Reviewing…" : "⚡ Mark all as reviewed"}
+                          {reviewAll.isPending ? "Reviewing…" : "Mark all as reviewed"}
                         </button>
                       </div>
                     )}
@@ -2239,18 +2514,13 @@ export function PlanDetails() {
                 <div className="modal-card">
                   {/* Header */}
                   <div className="modal-header">
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                      <div className="modal-header-icon">
-                        <Plus size={20} />
-                      </div>
-                      <div>
-                        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "var(--ink)" }}>
-                          Add Custom Onboarding Task
-                        </h3>
-                        <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
-                          Attach an organization-specific milestone or requirement to this journey.
-                        </p>
-                      </div>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 700, color: "var(--ink)" }}>
+                        Add Custom Onboarding Task
+                      </h3>
+                      <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
+                        Attach an organization-specific milestone or requirement to this journey.
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -2275,8 +2545,7 @@ export function PlanDetails() {
                       {/* Quick Presets */}
                       <div className="modal-presets-container">
                         <div className="modal-presets-label">
-                          <Sparkles size={12} color="#2563eb" />
-                          <span>Quick Templates (1-Click Fill)</span>
+                          <span>Quick Templates</span>
                         </div>
                         <div className="modal-presets-row">
                           {presets.map((preset) => (
@@ -2337,12 +2606,12 @@ export function PlanDetails() {
                             value={newService}
                             onChange={(e) => setNewService(e.target.value as any)}
                           >
-                            <option value="DOCUMENTS">📄 Documents & Compliance</option>
-                            <option value="EQUIPMENT">💻 Equipment & IT</option>
-                            <option value="PAYROLL">💰 Payroll & Compensation</option>
-                            <option value="BENEFITS">🏥 Benefits & Medical</option>
-                            <option value="TRAINING">🎓 Training & Certifications</option>
-                            <option value="MANAGER">👥 Manager Setup</option>
+                            <option value="DOCUMENTS">Documents & Compliance</option>
+                            <option value="EQUIPMENT">Equipment & IT</option>
+                            <option value="PAYROLL">Payroll & Compensation</option>
+                            <option value="BENEFITS">Benefits & Medical</option>
+                            <option value="TRAINING">Training & Certifications</option>
+                            <option value="MANAGER">Manager Setup</option>
                           </select>
                         </label>
 

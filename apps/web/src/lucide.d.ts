@@ -36,6 +36,7 @@ declare module 'lucide-react' {
   export const History: LucideIcon;
   export const Inbox: LucideIcon;
   export const Laptop: LucideIcon;
+  export const Languages: LucideIcon;
   export const LayoutDashboard: LucideIcon;
   export const ListChecks: LucideIcon;
   export const LogOut: LucideIcon;
@@ -78,6 +79,9 @@ declare module 'lucide-react' {
   export const ExternalLink: LucideIcon;
   export const Edit3: LucideIcon;
   export const Sliders: LucideIcon;
+  export const Star: LucideIcon;
+  export const Cpu: LucideIcon;
+  export const Layers: LucideIcon;
   export const Filter: LucideIcon;
   export const ChevronDown: LucideIcon;
   export const ChevronUp: LucideIcon;

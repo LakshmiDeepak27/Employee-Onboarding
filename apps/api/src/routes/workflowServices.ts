@@ -387,17 +387,32 @@ workflowRouter.get(
   requirePermission("document.read"),
   async (req, res, next) => {
     try {
-      const doc = await prisma.document.findUnique({
+      let doc = await prisma.document.findUnique({
         where: { id: req.params.id },
       });
+      if (!doc) {
+        const docReq = await prisma.documentRequest.findUnique({
+          where: { id: req.params.id },
+          include: { document: true },
+        });
+        if (docReq?.document) {
+          doc = docReq.document;
+        } else {
+          doc = await prisma.document.findFirst({
+            where: {
+              storagePath: req.params.id,
+            },
+          });
+        }
+      }
       if (!doc) throw notFound("Document");
 
-      res.setHeader("Content-Type", doc.mimeType);
+      res.setHeader("Content-Type", doc.mimeType || "application/pdf");
       res.setHeader(
         "Content-Disposition",
         `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`,
       );
-      res.send(await readUpload(doc.storagePath));
+      res.send(await readUpload(doc.storagePath, doc.fileName));
     } catch (e) {
       next(e);
     }

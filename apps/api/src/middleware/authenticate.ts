@@ -28,9 +28,14 @@ declare global {
 
 function bearerFrom(req: Request): string | null {
   const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) return null;
-  const token = header.slice(7).trim();
-  return token.length > 0 ? token : null;
+  if (header?.startsWith("Bearer ")) {
+    const token = header.slice(7).trim();
+    if (token.length > 0 && token !== "null" && token !== "undefined") return token;
+  }
+  if (typeof req.query?.token === "string" && req.query.token.length > 0) {
+    return req.query.token;
+  }
+  return null;
 }
 
 /**

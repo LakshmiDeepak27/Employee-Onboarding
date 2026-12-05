@@ -17,7 +17,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  Sparkles,
+  ShieldCheck,
+  Building2,
   Sun,
   Moon,
 } from "lucide-react";
@@ -81,7 +82,10 @@ export function Shell({ workspace }: { workspace: Workspace }) {
           <ClyoraLogo size="sm" compact={collapsed} />
         </Link>
         <span className="header-divider" />
-        <span className="context-name">Intelligent Employee Onboarding</span>
+        <span className="overview-banner-pill header-brand-pill">
+          <ShieldCheck size={13} color="#2563eb" />
+          CLYORA · Intelligent Employee Onboarding
+        </span>
         <form
           className="global-search"
           onSubmit={(e) => {
@@ -198,7 +202,7 @@ export function Shell({ workspace }: { workspace: Workspace }) {
       <aside className={`sidebar ${mobile ? "mobile-open" : ""}`}>
         <div className="workspace-label">
           <span className="workspace-icon">
-            <Sparkles size={18} />
+            <Building2 size={18} />
           </span>
           <span>
             {workspaceTitle}
@@ -292,7 +296,10 @@ export function Shell({ workspace }: { workspace: Workspace }) {
         )}
         <Outlet />
         <footer className="workspace-footer">
-          <span>CLYORA · Intelligent Employee Onboarding</span>
+          <span className="overview-banner-pill footer-brand-pill">
+            <ShieldCheck size={12} color="#2563eb" />
+            CLYORA · Intelligent Employee Onboarding
+          </span>
           <Link to={`/${workspace}/help`}>
             Workspace guide <ArrowUpRight size={12} />
           </Link>

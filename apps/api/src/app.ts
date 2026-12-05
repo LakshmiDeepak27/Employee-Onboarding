@@ -30,6 +30,7 @@ import { managingRouter } from "./routes/managing.js";
 import { benefitsRouter } from "./routes/benefits.js";
 import { trainingRouter } from "./routes/training.js";
 import { notificationsRouter } from "./routes/notifications.js";
+import { mcpRouter } from "./routes/mcp.js";
 
 export function createApp() {
   const app = express();
@@ -101,6 +102,7 @@ export function createApp() {
     }
   });
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/mcp", mcpRouter);
   app.use("/api/v1/admin", adminRouter);
   app.use("/api/v1/employees", employeesRouter);
   app.use("/api/v1/jobs", jobsRouter);
