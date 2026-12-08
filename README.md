@@ -86,17 +86,44 @@ npm run eval
 - **Citation Quote Match Rate:** 100.0% verified against canonical policy bodies.
 - **Sub-10ms Latency:** Deterministic gate evaluation completes in under 5ms.
 
-### 2. 🔌 Model Context Protocol (MCP) Server (`npm run mcp`)
-CLYORA implements the standard Model Context Protocol (JSON-RPC 2.0 over stdio), allowing external coding agents (Claude Desktop, Cursor, Antigravity) to query live onboarding status:
+### 2. 🔌 Claude & Model Context Protocol (MCP) Compatibility (`npm run mcp`)
+CLYORA natively implements Anthropic's **Model Context Protocol (MCP)** (`2024-11-05`) over both **stdio (JSON-RPC 2.0)** and **HTTP (`/api/v1/mcp`)**, allowing **Claude Desktop**, **Claude Code**, **Cursor**, and **Antigravity** to securely query live onboarding state, grounded HR policies, and 8-gate safety validations:
+
 ```bash
 npm run mcp
 ```
-**Exported Tools:**
-- `clyora_list_employees`: Filter by jurisdiction (`CA-ON`, `GB`, `IN-KA`, `SG`) and onboarding status.
-- `clyora_get_onboarding_plan`: Detailed 30-day task breakdown with statutory citations.
-- `clyora_query_hr_policy`: Search grounded policy database with citation references.
-- `clyora_verify_compliance_gates`: Verify legal Right-to-Work, tax, and identity compliance.
-- `clyora_get_system_readiness`: Query service health and active employee metrics.
+
+**Exported MCP Tools (6 Tools — Read & Verify Only, Safe by Design):**
+- `clyora_list_employees`: Filter onboardees by jurisdiction (`CA-ON`, `GB`, `IN-KA`, `SG`) and lifecycle status (`PRE_HIRE`, `ONBOARDING`, `ACTIVE`, `WITHDRAWN`).
+- `clyora_get_onboarding_plan`: Retrieve a 30-day task breakdown with statutory citations and completion metrics.
+- `clyora_query_hr_policy`: Search grounded statutory policy clauses and citations for a jurisdiction.
+- `clyora_verify_compliance_gates`: Audit Right-to-Work, tax declaration, and statutory safety gates for a new hire.
+- `clyora_get_system_readiness`: Inspect active jurisdictions, service health, and organization-wide onboarding counts.
+- `clyora_get_agent_orchestration_status`: Inspect real-time coordination state across all 6 specialized workflow areas under the 8-Gate Safety DAG.
+
+<details>
+<summary><strong>Connect CLYORA to Claude Desktop & Claude Code</strong></summary>
+
+Add `clyora` to your **Claude Desktop** config (`claude_desktop_config.json`):
+```json
+{
+  "mcpServers": {
+    "clyora-onboarding": {
+      "command": "npm",
+      "args": ["run", "mcp", "--silent"],
+      "cwd": "/path/to/Employee-Onboarding"
+    }
+  }
+}
+```
+
+Or register it in **Claude Code** CLI:
+```bash
+claude mcp add clyora-onboarding -- npm run mcp --silent
+```
+
+For remote/HTTP MCP clients, query `/api/v1/mcp/status`, `/api/v1/mcp/tools`, or send JSON-RPC 2.0 `POST /api/v1/mcp` requests. All MCP tools preserve CLYORA's safety boundary and never bypass HR approval gates.
+</details>
 
 ### 3. 💬 Interactive Action Proposal Cards (AI Chatbot)
 The AI Chatbot goes beyond text answers: when asking about policies (e.g., *"How do I upload my passport?"*, *"Can I request a monitor?"*, or *"How do I assign a buddy?"*), the assistant displays an **interactive action card** directly inside the chat stream with one-click navigation to the exact action or workspace.
@@ -123,6 +150,8 @@ No unverified AI output can ever enter an employee's record:
 | Loom presentation | [Loom Recording](https://www.loom.com/share/57e37b5edbe94a6688d5ce0363482b9b) |
 | Presentation slides | [CLYORA Presentation Slides (PPTX)](output/presentations/CLYORA_Employee_Onboarding_Presentation.pptx) |
 | Source code | [GitHub repository](https://github.com/LakshmiDeepak27/Employee-Onboarding) |
+| Roadmap & issues | [6-Month Roadmap](ROADMAP.md) · [GitHub Issues](https://github.com/LakshmiDeepak27/Employee-Onboarding/issues) |
+| Contributing | [Contributing Guide](CONTRIBUTING.md) |
 | DOCS | [https://employee-onboarding-du20.onrender.com/docs](https://employee-onboarding-du20.onrender.com/docs) |
 | Project (live) |[https://employee-onboarding-du20.onrender.com/](https://employee-onboarding-du20.onrender.com/)|
 
@@ -334,9 +363,16 @@ The cloud deployment includes one-click role sign-in on the login page:
 - **Engineering Manager:** David Chen (`david.manager@clyora`) — team view, direct reports, buddy assignment, Day 1 tasks.
 - **Enterprise SSO:** Optional Keycloak OpenID Connect authentication can be enabled by configuring OIDC environment variables.
 
+## Roadmap
+
+CLYORA's six-month development plan covers multi-jurisdiction statutory packs (EU/US-States/APAC), Playwright E2E CI testing, S3-compatible document storage, managed cloud Keycloak IaC, Slack/Teams ChatOps alerts, and ATS/HRIS integrations.
+
+- View the full plan in [ROADMAP.md](ROADMAP.md).
+- Browse and pick up planned work in [GitHub Issues](https://github.com/LakshmiDeepak27/Employee-Onboarding/issues).
+
 ## Contributing
 
-Contributions are welcome. Open an issue to describe a bug or proposed change, then submit a pull request with a focused explanation and the checks relevant to the change. Never include real employee data, credentials, tokens, database URLs, or private policy documents in an issue or pull request.
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, `@eo/contracts` & OpenAPI sync rules, required `npm run verify` checks, and pull request guidelines. Never include real employee data, credentials, tokens, database URLs, or private policy documents in an issue or pull request.
 
 ## Security
 
@@ -344,4 +380,4 @@ Do not report security vulnerabilities in public issues. Until a private securit
 
 ## License
 
-No license file is currently included in this repository. Until the maintainer adds one, reuse and redistribution permissions have not been granted. Add a `LICENSE` file before presenting the repository as formally open source.
+This project is licensed under the [MIT License](LICENSE).
